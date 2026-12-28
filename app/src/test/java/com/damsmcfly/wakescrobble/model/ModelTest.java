@@ -9,6 +9,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Test;
 
@@ -16,7 +17,7 @@ import java.util.Map;
 
 // Made-up releases, in the form of Bandcamp's pages
 public class ModelTest {
-  private static JSONObject track(long id, Integer number, String artist, String title, double duration, boolean isFree) {
+  private static JSONObject track(long id, Integer number, String artist, String title, double duration, boolean isFree) throws JSONException {
     return new JSONObject()
       .put("track_id", id)
       .put("track_num", (number == null) ? JSONObject.NULL : number)
@@ -27,7 +28,7 @@ public class ModelTest {
       .put("file", isFree ? new JSONObject().put("mp3-128", "https://t4.bcbits.com/stream/" + id) : JSONObject.NULL);
   }
 
-  private static String page(String type, String artist, String title, String albumUrl, String linked, JSONObject... tracks) {
+  private static String page(String type, String artist, String title, String albumUrl, String linked, JSONObject... tracks) throws JSONException {
     final JSONObject data = new JSONObject()
       .put("id", 42)
       .put("item_type", type)
