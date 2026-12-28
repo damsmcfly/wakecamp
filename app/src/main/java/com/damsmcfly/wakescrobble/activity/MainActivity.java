@@ -54,6 +54,7 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -90,9 +91,12 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   private Page[] pages;
   // Opened from the Pages tab
   private BandReleasesPage bandReleasesPage;
-  // Opened from any list, over it
+  // Opened from any list
   private ReleasePage releasePage;
-  private Page releaseParent;
+  private QueuePage queuePage;
+  // Pages to go back to, the latest one last; each only once
+  private final List<Page> backPages = new ArrayList<>();
+  // Shown, or below the page shown
   private int tab = 0;
   private boolean isVisible = false;
   private ViewGroup contentView;
@@ -151,6 +155,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     pages = new Page[]{new SearchPage(this), new SavedPagesPage(this), new LibraryPage(this), new HistoryPage(this), new SpeakersPage(this)};
     bandReleasesPage = new BandReleasesPage(this);
     releasePage = new ReleasePage(this);
+    queuePage = new QueuePage(this);
     final Files files = new Files(this);
     menuPages.put(R.id.menu_alarm, new AlarmPage(this));
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
@@ -163,12 +168,12 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       () -> UiUtils.openWeb(this, DONATION_URL)));
     menuPages.put(R.id.menu_report, new TextPage(this, R.string.title_report, R.string.report_text, R.string.report_button, files::report));
     navigationView.setNavigationItemSelectedListener(item -> {
-      setPage(menuPages.get(item.getItemId()));
+      openPage(menuPages.get(item.getItemId()));
       drawerLayout.closeDrawer(GravityCompat.START);
       return false;
     });
     findViewById(R.id.menu_button).setOnClickListener(v -> {
-      if (isTab()) {
+      if (isTab(page)) {
         drawerLayout.openDrawer(GravityCompat.START);
       } else {
         goBack();
@@ -217,17 +222,25 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         controller.seekToNextMediaItem();
       }
     });
+    findViewById(R.id.player_queue).setOnClickListener(v -> {
+      if (page == queuePage) {
+        goBack();
+      } else {
+        openPage(queuePage);
+      }
+    });
     // Alarm screen, also when Android doesn't open it (phone in use, notifications off)
     AlarmService.isRinging().observe(this, isRinging -> {
       if (isRinging) {
         startActivity(new Intent(this, AlarmRingingActivity.class));
       }
     });
-    setTab((savedInstanceState == null) ? 0 : savedInstanceState.getInt(KEY_TAB));
+    setTab(0);
     if (savedInstanceState != null) {
+      setTab(savedInstanceState.getInt(KEY_TAB));
       final Page menuPage = menuPages.get(savedInstanceState.getInt(KEY_MENU));
       if (menuPage != null) {
-        setPage(menuPage);
+        openPage(menuPage);
       }
     } else {
       UpdateChecker.checkIfDue(this);
@@ -310,7 +323,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   }
 
   void showReleases() {
-    setTab(TAB_LIBRARY);
+    openPage(pages[TAB_LIBRARY]);
   }
 
   void hideKeyboard(@NonNull View view) {
@@ -349,7 +362,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   void openBand(@NonNull BandPage band) {
     bandReleasesPage.setBand(band);
-    setPage(bandReleasesPage);
+    openPage(bandReleasesPage);
   }
 
   // Each alarm picks one of these
@@ -375,11 +388,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   @Override
   public void onOpen(@NonNull String url) {
-    if (page != releasePage) {
-      releaseParent = page;
-    }
     releasePage.setRelease(url);
-    setPage(releasePage);
+    openPage(releasePage);
   }
 
   @Override
@@ -394,28 +404,36 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   // Whole release, after what is already there
   void queue(@NonNull String url, @NonNull String title) {
-    if (controller != null) {
-      final Bundle args = new Bundle();
-      args.putString(PlayerService.EXTRA_URL, url);
-      controller.sendCustomCommand(new SessionCommand(PlayerService.COMMAND_QUEUE, Bundle.EMPTY), args);
-      tell(getString(R.string.release_queued, title));
-    }
+    final Bundle args = new Bundle();
+    args.putString(PlayerService.EXTRA_URL, url);
+    send(PlayerService.COMMAND_QUEUE, args, () -> tell(getString(R.string.release_queued, title)));
   }
 
   // From this track, 0 for the first one
   void play(@NonNull String url, long trackId) {
-    if (controller == null) {
-      return;
-    }
     final Bundle args = new Bundle();
     args.putString(PlayerService.EXTRA_URL, url);
     args.putLong(PlayerService.EXTRA_TRACK, trackId);
-    final ListenableFuture<SessionResult> result =
-      controller.sendCustomCommand(new SessionCommand(PlayerService.COMMAND_PLAY, Bundle.EMPTY), args);
+    send(PlayerService.COMMAND_PLAY, args, () -> {
+    });
+  }
+
+  private void send(@NonNull String command, @NonNull Bundle args, @NonNull Runnable onSuccess) {
+    if (controller == null) {
+      return;
+    }
+    final ListenableFuture<SessionResult> result = controller.sendCustomCommand(new SessionCommand(command, Bundle.EMPTY), args);
     result.addListener(() -> {
       try {
-        if ((result.get().resultCode != SessionResult.RESULT_SUCCESS) && isVisible) {
-          tell(getString((result.get().resultCode == SessionError.ERROR_NOT_SUPPORTED) ? R.string.no_stream : R.string.play_failed));
+        final int code = result.get().resultCode;
+        // Skipped: another release was played in the meantime
+        if (!isVisible || (code == SessionResult.RESULT_INFO_SKIPPED)) {
+          return;
+        }
+        if (code == SessionResult.RESULT_SUCCESS) {
+          onSuccess.run();
+        } else {
+          tell(getString((code == SessionError.ERROR_NOT_SUPPORTED) ? R.string.no_stream : R.string.play_failed));
         }
       } catch (Exception exception) {
         Log.d(LOG_TAG, "No result", exception);
@@ -471,27 +489,47 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     showPage();
   }
 
+  // From the bottom bar: the pages opened over the tabs are left
   private void setTab(int newTab) {
-    tab = Math.max(0, Math.min(TABS.length - 1, newTab));
-    setPage(pages[tab]);
+    final Page newPage = pages[Math.max(0, Math.min(TABS.length - 1, newTab))];
+    if ((page != null) && (page != newPage)) {
+      backPages.add(page);
+    }
+    backPages.removeIf(backPage -> (backPage == newPage) || !isTab(backPage));
+    setPage(newPage);
   }
 
-  private boolean isTab() {
-    return page == pages[tab];
-  }
-
-  private void setPage(@Nullable Page newPage) {
+  // Going back returns to the current page
+  private void openPage(@Nullable Page newPage) {
     if (newPage == null) {
       return;
     }
+    if (page != newPage) {
+      backPages.remove(newPage);
+      backPages.add(page);
+    }
+    setPage(newPage);
+  }
+
+  private boolean isTab(@NonNull Page tested) {
+    return Arrays.asList(pages).contains(tested);
+  }
+
+  private void setPage(@NonNull Page newPage) {
     playingCard.hide();
     page = newPage;
+    // Its tab, or the one it was opened from
+    int index = Arrays.asList(pages).indexOf(page);
+    for (int i = backPages.size() - 1; (index < 0) && (i >= 0); i--) {
+      index = Arrays.asList(pages).indexOf(backPages.get(i));
+    }
+    tab = Math.max(0, index);
     contentView.removeAllViews();
     contentView.addView(page.view);
     ((TextView) findViewById(R.id.title)).setText(page.getTitle());
     final ImageButton menuButton = findViewById(R.id.menu_button);
-    menuButton.setImageResource(isTab() ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
-    menuButton.setContentDescription(getString(isTab() ? R.string.menu : R.string.back));
+    menuButton.setImageResource(isTab(page) ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
+    menuButton.setContentDescription(getString(isTab(page) ? R.string.menu : R.string.back));
     updateBack();
     page.onOpen();
     showPage();
@@ -499,10 +537,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   private void showPage() {
     page.onShow();
-    final Page shown = (page == releasePage) ? releaseParent : page;
+    final boolean isOverTab = isTab(page) || (page == bandReleasesPage) || (page == releasePage);
     // Pages and library: once there is something in them, or while they are open (undo)
     for (int i = 0; i < TABS.length; i++) {
-      final boolean isCurrent = (shown == pages[i]) || ((i == TAB_PAGES) && (shown == bandReleasesPage));
+      final boolean isCurrent = isOverTab && (i == tab);
       final boolean isEmpty = ((i == TAB_PAGES) && SavedPages.getInstance(this).getAll().isEmpty()) ||
         ((i == TAB_LIBRARY) && Library.getInstance(this).getAll().isEmpty());
       final View item = findViewById(TABS[i]);
@@ -517,15 +555,14 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       drawerLayout.closeDrawer(GravityCompat.START);
     } else if (playingCard.isShowing()) {
       playingCard.hide();
-    } else if (page == releasePage) {
-      setPage(releaseParent);
-    } else {
-      setTab(tab);
+    } else if (!backPages.isEmpty()) {
+      setPage(backPages.remove(backPages.size() - 1));
     }
   }
 
+  // Without a page to go back to, Android leaves the app
   void updateBack() {
-    backCallback.setEnabled(!isTab() || playingCard.isShowing() || drawerLayout.isDrawerOpen(GravityCompat.START));
+    backCallback.setEnabled(!backPages.isEmpty() || playingCard.isShowing() || drawerLayout.isDrawerOpen(GravityCompat.START));
   }
 
   @NonNull
@@ -537,6 +574,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     final boolean isShown = (controller != null) && (controller.getMediaItemCount() > 0);
     playerView.setVisibility(isShown ? View.VISIBLE : View.GONE);
     playingCard.setPlayer(isShown ? controller : null);
+    queuePage.setPlayer(isShown ? controller : null);
     final MediaItem mediaItem = isShown ? controller.getCurrentMediaItem() : null;
     releasePage.setPlaying((mediaItem == null) ? "" : mediaItem.mediaId);
     if (!isShown) {

@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -15,15 +16,19 @@ import com.damsmcfly.wakescrobble.R;
 
 import java.util.function.IntConsumer;
 
-// Right swipe deletes a row; red background and bin icon while swiping
+// Right swipe deletes a row; red background and bin icon while swiping. Rows may also be dragged to another place.
 final class SwipeToDelete extends ItemTouchHelper.SimpleCallback {
   private final Paint paint = new Paint();
   private final Drawable bin;
   @NonNull
   private final IntConsumer onDelete;
+  // Null if the rows can't be moved
+  @Nullable
+  private final Reorder reorder;
 
-  private SwipeToDelete(@NonNull RecyclerView recyclerView, @NonNull IntConsumer onDelete) {
-    super(0, ItemTouchHelper.RIGHT);
+  private SwipeToDelete(@NonNull RecyclerView recyclerView, @NonNull IntConsumer onDelete, @Nullable Reorder reorder) {
+    super((reorder == null) ? 0 : (ItemTouchHelper.UP | ItemTouchHelper.DOWN), ItemTouchHelper.RIGHT);
+    this.reorder = reorder;
     this.onDelete = onDelete;
     bin = recyclerView.getContext().getDrawable(R.drawable.ic_delete_white_24dp);
     paint.setColor(0xFFC62828);
@@ -31,12 +36,48 @@ final class SwipeToDelete extends ItemTouchHelper.SimpleCallback {
 
   // Called with the position of the row, which must then be removed
   static void attach(@NonNull RecyclerView recyclerView, @NonNull IntConsumer onDelete) {
-    new ItemTouchHelper(new SwipeToDelete(recyclerView, onDelete)).attachToRecyclerView(recyclerView);
+    attach(recyclerView, onDelete, null);
+  }
+
+  // Rows are dragged after a long press, or by the returned helper
+  @NonNull
+  static ItemTouchHelper attach(@NonNull RecyclerView recyclerView, @NonNull IntConsumer onDelete, @Nullable Reorder reorder) {
+    final ItemTouchHelper helper = new ItemTouchHelper(new SwipeToDelete(recyclerView, onDelete, reorder));
+    helper.attachToRecyclerView(recyclerView);
+    return helper;
+  }
+
+  @Override
+  public boolean isLongPressDragEnabled() {
+    return reorder != null;
   }
 
   @Override
   public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
-    return false;
+    final int from = viewHolder.getBindingAdapterPosition();
+    final int to = target.getBindingAdapterPosition();
+    if ((reorder == null) || (from == RecyclerView.NO_POSITION) || (to == RecyclerView.NO_POSITION)) {
+      return false;
+    }
+    reorder.onMove(from, to);
+    return true;
+  }
+
+  @Override
+  public void onSelectedChanged(@Nullable RecyclerView.ViewHolder viewHolder, int actionState) {
+    super.onSelectedChanged(viewHolder, actionState);
+    if ((reorder != null) && (viewHolder != null) && (actionState == ItemTouchHelper.ACTION_STATE_DRAG)) {
+      reorder.onStart(viewHolder.getBindingAdapterPosition());
+    }
+  }
+
+  // Dropped, or swiped
+  @Override
+  public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+    super.clearView(recyclerView, viewHolder);
+    if (reorder != null) {
+      reorder.onEnd();
+    }
   }
 
   @Override
@@ -64,5 +105,15 @@ final class SwipeToDelete extends ItemTouchHelper.SimpleCallback {
       }
     }
     super.onChildDraw(canvas, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
+  }
+
+  interface Reorder {
+    void onStart(int position);
+
+    // Row over another one, whose place it takes
+    void onMove(int from, int to);
+
+    // Also called after a swipe
+    void onEnd();
   }
 }

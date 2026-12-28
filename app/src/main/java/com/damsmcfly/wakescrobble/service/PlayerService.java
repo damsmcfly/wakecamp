@@ -22,6 +22,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.DefaultMediaNotificationProvider;
@@ -93,8 +94,8 @@ public class PlayerService extends MediaSessionService {
   private final Map<String, Entry> entries = new HashMap<>();
   // Addresses of the releases to play next
   private final Deque<String> queue = new ArrayDeque<>();
-  // Queued while another release is being read to be played: come after it
-  private final List<String> queuedWhileLoading = new ArrayList<>();
+  // Streams of the tracks, by media id
+  private final Map<String, String> streams = new HashMap<>();
   private final Map<String, Long> refreshTimes = new HashMap<>();
   private ExoPlayer phonePlayer;
   // On the phone, or on a speaker
@@ -112,6 +113,8 @@ public class PlayerService extends MediaSessionService {
   private boolean isAlarm;
   // Only the latest request counts
   private int loadId = 0;
+  // Changes when the playlist is replaced: what was to be added to the former one is dropped
+  private int playlistId = 0;
   private boolean isLoading;
   // Release coming next is being read
   private boolean isAppending;
@@ -146,6 +149,16 @@ public class PlayerService extends MediaSessionService {
   };
   private AudioFocusRequest focusRequest;
   private final Player.Listener playerListener = new Player.Listener() {
+    // The current track may have become the last one
+    @Override
+    public void onTimelineChanged(@NonNull Timeline timeline, int reason) {
+      // All deleted by the user: silence, not the alarm's next release
+      if (timeline.isEmpty()) {
+        queue.clear();
+      }
+      appendIfNeeded();
+    }
+
     @Override
     public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
       isOver = false;
@@ -206,6 +219,23 @@ public class PlayerService extends MediaSessionService {
       return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS);
     }
 
+    // Undo of a deletion: the app only knows the media id, the stream is here
+    @Override
+    @NonNull
+    public ListenableFuture<List<MediaItem>> onAddMediaItems(
+      @NonNull MediaSession mediaSession, @NonNull MediaSession.ControllerInfo info, @NonNull List<MediaItem> mediaItems) {
+      final List<MediaItem> items = new ArrayList<>();
+      for (final MediaItem mediaItem : mediaItems) {
+        final Entry entry = entries.get(mediaItem.mediaId);
+        final MediaItem withStream = (entry == null) ? null : withStream(mediaItem);
+        if (withStream == null) {
+          return Futures.immediateFailedFuture(new UnsupportedOperationException());
+        }
+        items.add(withStream.buildUpon().setMediaMetadata(toMetadata(entry.release, entry.track)).build());
+      }
+      return Futures.immediateFuture(items);
+    }
+
     @Override
     @NonNull
     public ListenableFuture<SessionResult> onCustomCommand(
@@ -219,8 +249,7 @@ public class PlayerService extends MediaSessionService {
           }
           return play(() -> Collections.singletonList(url), false, trackId);
         case COMMAND_QUEUE:
-          addToQueue(args.getString(EXTRA_URL, ""));
-          break;
+          return addToQueue(args.getString(EXTRA_URL, ""));
         case COMMAND_ALARM:
           return playAlarm(args.getBoolean(EXTRA_SAME_RELEASE));
         case COMMAND_PAUSE:
@@ -339,22 +368,49 @@ public class PlayerService extends MediaSessionService {
     return false;
   }
 
-  private void addToQueue(@NonNull String url) {
-    if (isLoading) {
-      queuedWhileLoading.add(url);
-    } else if (player.getMediaItemCount() == 0) {
-      // Ready to be played
+  // Read now, so that its tracks can be seen, moved and deleted
+  @NonNull
+  private ListenableFuture<SessionResult> addToQueue(@NonNull String url) {
+    final int id = playlistId;
+    final SettableFuture<SessionResult> result = SettableFuture.create();
+    // After the release being read to be played, if any
+    executor.execute(() -> {
+      final Release release = read(url, false);
+      handler.post(() -> {
+        if (id != playlistId) {
+          result.set(new SessionResult(SessionResult.RESULT_INFO_SKIPPED));
+        } else if (release == null) {
+          result.set(new SessionResult(SessionError.ERROR_IO));
+        } else {
+          append(release);
+          result.set(new SessionResult(SessionResult.RESULT_SUCCESS));
+        }
+      });
+    });
+    return result;
+  }
+
+  private void append(@NonNull Release release) {
+    final int index = player.getMediaItemCount();
+    final boolean isStuck = (index == 0) || (player.getPlaybackState() == Player.STATE_ENDED) ||
+      ((player.getPlayerError() != null) && !isLoading);
+    if (index == 0) {
       isAlarm = false;
       audioManager.abandonAudioFocusRequest(focusRequest);
       phonePlayer.setAudioAttributes(MEDIA, true);
       choosePlayer();
       startFade();
-      player.pause();
-    } else if (player.getPlaybackState() == Player.STATE_ENDED) {
+    }
+    if (isStuck) {
+      // Ready to be played
       player.pause();
     }
-    queue.add(url);
-    appendIfNeeded();
+    refreshTimes.put(release.url, System.currentTimeMillis());
+    player.addMediaItems(toMediaItems(release));
+    if (isStuck) {
+      player.seekTo(index, 0);
+      player.prepare();
+    }
   }
 
   // Corrected in the library: also in the playlist, and for the scrobble to come
@@ -395,7 +451,7 @@ public class PlayerService extends MediaSessionService {
     final SettableFuture<SessionResult> result = SettableFuture.create();
     isLoading = true;
     isAppending = false;
-    queuedWhileLoading.clear();
+    playlistId++;
     isAlarm = isForAlarm;
     executor.execute(() -> {
       final Deque<String> urls = new ArrayDeque<>();
@@ -424,7 +480,6 @@ public class PlayerService extends MediaSessionService {
         }
         queue.clear();
         queue.addAll(urls);
-        queue.addAll(queuedWhileLoading);
         start(first, index);
         result.set(new SessionResult(SessionResult.RESULT_SUCCESS));
       });
@@ -445,6 +500,7 @@ public class PlayerService extends MediaSessionService {
 
   private void start(@NonNull Release release, int index) {
     entries.clear();
+    streams.clear();
     refreshTimes.clear();
     refreshTimes.put(release.url, System.currentTimeMillis());
     isPausedByFocus = false;
@@ -555,6 +611,7 @@ public class PlayerService extends MediaSessionService {
 
   private void stop() {
     cancelLoad();
+    playlistId++;
     queue.clear();
     handler.removeCallbacks(fadeStep);
     player.stop();
@@ -643,34 +700,28 @@ public class PlayerService extends MediaSessionService {
           appendIfNeeded();
           return;
         }
-        final List<MediaItem> items = toMediaItems(release);
+        // Same tracks in the same order, as the user left them, with new streams
+        streams.keySet().removeIf(mediaId -> mediaId.startsWith(toMediaId(url, "")));
+        toMediaItems(release);
+        final List<MediaItem> playlist = new ArrayList<>();
+        final int currentIndex = player.getCurrentMediaItemIndex();
         int index = 0;
-        for (int i = 0; i < items.size(); i++) {
-          if (items.get(i).mediaId.equals(item.mediaId)) {
-            index = i;
+        for (int i = 0; i < player.getMediaItemCount(); i++) {
+          if (i == currentIndex) {
+            index = playlist.size();
+          }
+          final MediaItem withStream = withStream(player.getMediaItemAt(i));
+          if (withStream != null) {
+            playlist.add(withStream);
           }
         }
+        if (index == playlist.size()) {
+          skipRelease(url);
+          return;
+        }
         // Same track for the scrobbler, if it is still there
-        isRefreshing = items.get(index).mediaId.equals(item.mediaId);
-        // Between the other releases of the playlist
-        final String firstId = items.get(0).mediaId;
-        int from = player.getCurrentMediaItemIndex();
-        int to = from + 1;
-        while ((from > 0) && isOf(url, from - 1) && !player.getMediaItemAt(from).mediaId.equals(firstId)) {
-          from--;
-        }
-        while ((to < player.getMediaItemCount()) && isOf(url, to) && !player.getMediaItemAt(to).mediaId.equals(firstId)) {
-          to++;
-        }
-        final List<MediaItem> playlist = new ArrayList<>();
-        for (int i = 0; i < from; i++) {
-          playlist.add(player.getMediaItemAt(i));
-        }
-        playlist.addAll(items);
-        for (int i = to; i < player.getMediaItemCount(); i++) {
-          playlist.add(player.getMediaItemAt(i));
-        }
-        player.setMediaItems(playlist, from + index, isRefreshing ? position : 0);
+        isRefreshing = playlist.get(index).mediaId.equals(item.mediaId);
+        player.setMediaItems(playlist, index, isRefreshing ? position : 0);
         player.prepare();
         // The player's events come after this call
         handler.post(() -> isRefreshing = false);
@@ -678,9 +729,11 @@ public class PlayerService extends MediaSessionService {
     });
   }
 
-  private boolean isOf(@NonNull String url, int index) {
-    final Entry entry = entries.get(player.getMediaItemAt(index).mediaId);
-    return (entry != null) && entry.release.url.equals(url);
+  // Null if it can't be played (any more)
+  @Nullable
+  private MediaItem withStream(@NonNull MediaItem item) {
+    final String stream = streams.get(item.mediaId);
+    return (stream == null) ? null : item.buildUpon().setUri(stream).build();
   }
 
   private void skipRelease(@NonNull String url) {
@@ -730,6 +783,11 @@ public class PlayerService extends MediaSessionService {
 
   @NonNull
   public static String toMediaId(@NonNull String url, long trackId) {
+    return toMediaId(url, String.valueOf(trackId));
+  }
+
+  @NonNull
+  private static String toMediaId(@NonNull String url, @NonNull String trackId) {
     return url + "#" + trackId;
   }
 
@@ -739,6 +797,7 @@ public class PlayerService extends MediaSessionService {
     for (final Track track : release.getPlayable()) {
       final String id = toMediaId(release.url, track.id);
       entries.put(id, new Entry(release, track));
+      streams.put(id, track.streamUrl);
       items.add(new MediaItem.Builder()
         .setMediaId(id)
         .setUri(track.streamUrl)

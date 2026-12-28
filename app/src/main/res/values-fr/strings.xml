@@ -199,6 +199,9 @@
     <string name="play_release">Lire maintenant, à la place de la file d\'attente</string>
     <string name="release_queued">« %1$s » ajouté à la file d\'attente</string>
     <string name="track_playing">Titre en cours</string>
+    <string name="title_queue">File d\'attente</string>
+    <string name="queue_empty">Rien à lire pour l\'instant. Dans Bibliothèque, lancez un album, ou ajoutez-le à la file d\'attente avec +.</string>
+    <string name="move_track">Déplacer</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

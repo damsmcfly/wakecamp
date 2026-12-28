@@ -176,6 +176,19 @@ final class SpeakerPlayer extends SimpleBasePlayer {
     return Futures.immediateVoidFuture();
   }
 
+  @Override
+  @NonNull
+  protected ListenableFuture<?> handleMoveMediaItems(int fromIndex, int toIndex, int newIndex) {
+    final MediaItemData current = playlist.get(index);
+    final List<MediaItemData> range = playlist.subList(fromIndex, toIndex);
+    final List<MediaItemData> moved = new ArrayList<>(range);
+    range.clear();
+    playlist.addAll(newIndex, moved);
+    // The same one goes on
+    index = playlist.indexOf(current);
+    return Futures.immediateVoidFuture();
+  }
+
   // Tags corrected: same streams, so the music goes on
   @Override
   @NonNull

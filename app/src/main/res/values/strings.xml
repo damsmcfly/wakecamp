@@ -202,6 +202,9 @@
     <string name="play_release">Play now, replacing the queue</string>
     <string name="release_queued">“%1$s” added to the queue</string>
     <string name="track_playing">Current track</string>
+    <string name="title_queue">Queue</string>
+    <string name="queue_empty">Nothing to play yet. In Library, play a release, or add it to the queue with +.</string>
+    <string name="move_track">Move</string>
     <plurals name="search_count">
         <item quantity="one">%1$s release</item>
         <item quantity="other">%1$s releases</item>

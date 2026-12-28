@@ -124,6 +124,15 @@
                 android:contentDescription="@string/next"
                 android:src="@drawable/ic_skip_next_white_24dp"
                 app:tint="@color/text" />
+
+            <ImageButton
+                android:id="@+id/player_queue"
+                android:layout_width="44dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/title_queue"
+                android:src="@drawable/ic_queue_24dp"
+                app:tint="@color/text" />
         </LinearLayout>
 
         <LinearLayout
