@@ -277,6 +277,7 @@ public final class Scrobbler {
           if (System.currentTimeMillis() / 1000 - item.startedAt < MAX_AGE_SECONDS) {
             sendToLastFm(item, false);
             setStatus(KEY_LASTFM_STATUS, true, what);
+            History.getInstance(context).setScrobbled(item, "Last.fm");
           }
           item.isForLastFm = false;
           isChanged = true;
@@ -294,6 +295,7 @@ public final class Scrobbler {
         try {
           sendToListenBrainz(item, false);
           setStatus(KEY_LISTENBRAINZ_STATUS, true, what);
+          History.getInstance(context).setScrobbled(item, "ListenBrainz");
           item.isForListenBrainz = false;
           isChanged = true;
         } catch (Exception exception) {

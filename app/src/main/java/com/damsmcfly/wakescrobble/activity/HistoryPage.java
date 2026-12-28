@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-// Tracks listened to; tapped, one opens its release
+// Tracks listened to; tapped, one opens the playing card
 class HistoryPage extends Page {
   private final List<Listen> listens = new ArrayList<>();
   private final RecyclerView.Adapter<RowHolder> adapter = new RecyclerView.Adapter<RowHolder>() {
@@ -41,7 +41,7 @@ class HistoryPage extends Page {
       holder.titleTextView.setText(listen.title);
       holder.artistTextView.setText(listen.album.isEmpty() ? listen.artist : (listen.artist + " – " + listen.album));
       holder.timeTextView.setText(formatTime(activity, listen.startedAt * 1000));
-      holder.itemView.setOnClickListener(v -> activity.onOpen(listen.releaseUrl));
+      holder.itemView.setOnClickListener(v -> activity.getPlayingCard().showPast(listen));
     }
 
     @Override
@@ -76,7 +76,7 @@ class HistoryPage extends Page {
 
   // Time, plus the date when not today
   @NonNull
-  private static String formatTime(@NonNull Context context, long time) {
+  static String formatTime(@NonNull Context context, long time) {
     final Date date = new Date(time);
     final String clock = DateFormat.getTimeFormat(context).format(date);
     return DateUtils.isToday(time) ? clock : clock + "  " + DateFormat.getDateFormat(context).format(date);

@@ -198,7 +198,6 @@ public class ModelTest {
     assertTrue(page.results.get(0).isPlayable);
     assertEquals("X", page.results.get(1).artist);
     assertFalse(page.results.get(1).isPlayable);
-    assertEquals("drum-bass", BandcampParser.parseTags("[{\"normName\":\"drum-bass\",\"displayName\":\"drum & bass\"}]").get(0).slug);
     assertTrue(BandcampParser.parseSearch("{\"results\":[]}").results.isEmpty());
   }
 
@@ -210,23 +209,23 @@ public class ModelTest {
 
   @Test
   public void links() throws Exception {
-    assertTrue(SearchQuery.isLink("https://label.bandcamp.com"));
-    assertTrue(SearchQuery.isLink("label.bandcamp.com/music"));
-    assertTrue(SearchQuery.isLink(" https://music.example.org "));
-    assertTrue(SearchQuery.isLink("example.org/album/x"));
-    assertFalse(SearchQuery.isLink("ambient"));
-    assertFalse(SearchQuery.isLink("lo.fi"));
-    assertFalse(SearchQuery.isLink("d.i.y."));
-    assertFalse(SearchQuery.isLink("hip-hop/rap"));
-    assertEquals("https://label.bandcamp.com/music", SearchQuery.fromLink("http://Label.bandcamp.com/merch/?from=x").url);
-    assertEquals("https://a.bandcamp.com/album/y", SearchQuery.fromLink("a.bandcamp.com/album/y?from=discover_page#z").url);
-    assertEquals("label.bandcamp.com", SearchQuery.fromLink("label.bandcamp.com").getLabel());
-    final SearchQuery discover = SearchQuery.fromLink("https://bandcamp.com/discover/ambient+field-recordings?s=new");
+    assertEquals("https://label.bandcamp.com/music", SearchQuery.fromInput("http://Label.bandcamp.com/merch/?from=x").url);
+    assertEquals("https://a.bandcamp.com/album/y", SearchQuery.fromInput("a.bandcamp.com/album/y?from=discover_page#z").url);
+    assertEquals("label.bandcamp.com", SearchQuery.fromInput("label.bandcamp.com").getLabel());
+    assertEquals("https://smuv.bandcamp.com/music", SearchQuery.fromInput(" Smuv ").url);
+    assertEquals("https://past-inside.bandcamp.com/music", SearchQuery.fromInput("@past-inside").url);
+    assertEquals("https://smuv.bandcamp.com/album/ein-st-ck-wirklichkeit",
+      SearchQuery.fromInput("https://smuv.bandcamp.com/album/ein-st-ck-wirklichkeit").url);
+    assertEquals("https://music.example.org/music", SearchQuery.fromInput("https://music.example.org").url);
+    assertNull(SearchQuery.fromInput(""));
+    assertNull(SearchQuery.fromInput("two words"));
+    assertNull(SearchQuery.fromInput("r&b/soul"));
+    final SearchQuery discover = SearchQuery.fromInput("https://bandcamp.com/discover/ambient+field-recordings?s=new");
     assertEquals("ambient + field recordings", discover.getLabel());
     assertEquals("field-recordings", discover.tags.get(1).slug);
-    assertNull(SearchQuery.fromLink("https://bandcamp.com/somefan"));
+    assertNull(SearchQuery.fromInput("https://bandcamp.com/somefan"));
     assertEquals("https://a.bandcamp.com/album/y",
-      SearchQuery.fromJson(SearchQuery.fromLink("a.bandcamp.com/album/y").with(SearchQuery.SORT_NEW).toJson()).url);
+      SearchQuery.fromJson(SearchQuery.fromInput("a.bandcamp.com/album/y").with(SearchQuery.SORT_NEW).toJson()).url);
   }
 
   @Test

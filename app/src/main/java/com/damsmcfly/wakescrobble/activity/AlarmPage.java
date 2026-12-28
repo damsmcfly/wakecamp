@@ -44,6 +44,7 @@ class AlarmPage extends Page {
   private static final int[] SNOOZE_BUTTONS = {R.id.snooze_5_radio_button, R.id.snooze_10_radio_button, R.id.snooze_15_radio_button};
   private static final int[] FADE_SECONDS = {0, 30, 60};
   private static final int[] FADE_BUTTONS = {R.id.fade_off_radio_button, R.id.fade_30_radio_button, R.id.fade_60_radio_button};
+  private static final int MAX_LINES = 3;
   private static final long REFRESH_MS = 30_000;
   private final Handler handler = new Handler(Looper.getMainLooper());
   @NonNull
@@ -190,10 +191,17 @@ class AlarmPage extends Page {
     musicTextView.setVisibility(isList ? View.GONE : View.VISIBLE);
     releasesLayout.setVisibility(isList ? View.VISIBLE : View.GONE);
     if (isList) {
-      for (final Release release : alarms) {
+      for (final Release release : alarms.subList(0, Math.min(MAX_LINES, alarms.size()))) {
         final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, releasesLayout, false);
         line.setText(activity.getString(R.string.artist_title, release.artist, release.title));
         line.setOnClickListener(v -> activity.onOpen(release.url));
+        releasesLayout.addView(line);
+      }
+      final int more = alarms.size() - MAX_LINES;
+      if (more > 0) {
+        final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, releasesLayout, false);
+        line.setText(activity.getResources().getQuantityString(R.plurals.and_more, more, more));
+        line.setOnClickListener(v -> activity.showReleases());
         releasesLayout.addView(line);
       }
     }

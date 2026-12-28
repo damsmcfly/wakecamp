@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Same sections and order as radioscrobble -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <group android:id="@+id/menu_group_listening">
+    <group android:id="@+id/menu_group_alarm">
+
+        <item
+            android:id="@+id/menu_alarm"
+            android:icon="@drawable/ic_alarm_white_24dp"
+            android:title="@string/title_alarm" />
 
         <item
             android:id="@+id/menu_sleep"
             android:icon="@drawable/ic_hourglass_bottom_white_24dp"
             android:title="@string/title_sleep" />
+
+    </group>
+
+    <group android:id="@+id/menu_group_preferences">
 
         <item
             android:id="@+id/menu_scrobble"
@@ -14,18 +24,13 @@
             android:title="@string/title_scrobble" />
 
         <item
-            android:id="@+id/menu_history"
-            android:icon="@drawable/ic_history_white_24dp"
-            android:title="@string/title_history" />
-
-    </group>
-
-    <group android:id="@+id/menu_group_data">
-
-        <item
             android:id="@+id/menu_settings"
             android:icon="@drawable/ic_settings_white_24dp"
             android:title="@string/title_settings" />
+
+    </group>
+
+    <group android:id="@+id/menu_group_exchange">
 
         <item
             android:id="@+id/menu_export"
@@ -39,7 +44,7 @@
 
     </group>
 
-    <group android:id="@+id/menu_group_app">
+    <group android:id="@+id/menu_group_sub">
 
         <item
             android:id="@+id/menu_about"
@@ -54,7 +59,7 @@
         <item
             android:id="@+id/menu_report"
             android:icon="@drawable/ic_attach_email_white_24dp"
-            android:title="@string/title_report" />
+            android:title="@string/menu_report" />
 
     </group>
 

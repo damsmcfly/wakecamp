@@ -19,21 +19,20 @@ public final class SearchQuery {
   private static final int PAGE_SIZE = 40;
   private static final Pattern LINK = Pattern.compile(
     "(?i)(https?://)?((?:[\\w-]+\\.)+[a-z]{2,})(?::\\d+)?(/[^\\s?#]*)?([?#]\\S*)?");
+  private static final Pattern HANDLE = Pattern.compile("(?i)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?");
   public final List<Tag> tags = new ArrayList<>();
   public String sort = SORT_TOP;
   // Artist, label or release page; empty when searching by tags
   public String url = "";
 
-  // Is it a link rather than a tag? Artists may have a domain of their own.
-  public static boolean isLink(String text) {
-    final Matcher matcher = LINK.matcher(text.trim());
-    return matcher.matches() && ((matcher.group(1) != null) || matcher.group(2).toLowerCase().endsWith("bandcamp.com") ||
-      isRelease(matcher.group(3)));
-  }
-
-  // Null if there is nothing to list there (e.g. page of a fan)
-  public static SearchQuery fromLink(String text) {
-    final Matcher matcher = LINK.matcher(text.trim());
+  // Link, or handle: "smuv" for smuv.bandcamp.com.
+  // Null if there is nothing to list there (e.g. page of a fan).
+  public static SearchQuery fromInput(String text) {
+    final String input = text.trim().replaceFirst("^@", "");
+    if (HANDLE.matcher(input).matches()) {
+      return fromInput(input + ".bandcamp.com");
+    }
+    final Matcher matcher = LINK.matcher(input);
     if (!matcher.matches()) {
       return null;
     }

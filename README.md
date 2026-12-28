@@ -4,14 +4,14 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 
 ## Features
 
-- **Search by tags**: combine as many Bandcamp tags as you like (genre, mood, place); releases that have them all are shown, by sales, date or at random
-- **Search by link**: paste the page of an artist, a label or a release to list what is there
+- **Search**: the page of an artist or label, by name (`smuv`) or link; the link of a release; or a combination of genres, by sales, date or at random
 - **Your choice**: check one or more releases; each alarm plays the next one, or shuffles them
 - **Random**: or let each alarm pick a new release from a search
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled
 - **Scrobbling**: Last.fm and ListenBrainz (official or compatible server), by Last.fm's rules (half the track, or 4 minutes); without connection, scrobbles wait and are sent later
 - **A real alarm**: full screen over the lock screen, snooze, fade-in, repeat days; survives reboots; the phone's alarm sound takes over if no music plays within 30 seconds
 - **Keep listening**: stop the alarm without stopping the music
+- **Playing card**: blurred artwork, track, Last.fm listeners and plays
 - **Speakers**: play on UPnP/DLNA speakers of your network (alarms always ring on the phone)
 - **Sleep timer**, **history** of your last 500 tracks, **backup** to a file (export and import)
 - English and French, light and dark

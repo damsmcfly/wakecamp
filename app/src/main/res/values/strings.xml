@@ -9,7 +9,6 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="next">Next track</string>
-    <string name="add">Add</string>
     <string name="more">More</string>
     <string name="off">Off</string>
     <string name="save">Save</string>
@@ -22,7 +21,7 @@
     <string name="order_turn">In turn</string>
     <string name="order_random">Shuffled</string>
     <string name="alarm_no_release">No release checked yet. Find some in Search, and check the ones to wake up to.</string>
-    <string name="alarm_no_search">No search chosen yet. In Search, combine tags, then tap “Random alarm from this search”.</string>
+    <string name="alarm_no_search">No search chosen yet. In Search, choose a page or genres, then tap “Random alarm from this search”.</string>
     <string name="alarm_random_from">A random release tagged %1$s, a new one each time</string>
     <string name="heading_days">Repeat on</string>
     <string name="days_hint">No day: rings once.</string>
@@ -49,15 +48,14 @@
     <string name="alarm_snoozed_until">Snoozed until %1$s</string>
     <string name="keep_listening">Keep listening</string>
     <string name="finding_music">Finding music…</string>
-    <string name="tag_hint">Tag, place or Bandcamp link</string>
-    <string name="remove_tag">Remove tag %1$s</string>
+    <string name="remove_tag">Remove %1$s</string>
     <string name="sort_top">Best-selling</string>
     <string name="sort_new">New</string>
     <string name="sort_random">Random</string>
-    <string name="search_help">Add one or more tags: you get the releases that have them all. Or paste the link of an artist, a label or a release.</string>
+    <string name="search_help">Type the name of an artist or label as in its address (smuv for smuv.bandcamp.com), or paste a Bandcamp link. Or combine genres above.</string>
     <string name="searching">Searching…</string>
     <string name="search_failed">Search failed: %1$s</string>
-    <string name="search_nothing">No release has all these tags. Remove one to get more.</string>
+    <string name="search_nothing">No release has all these genres. Remove one to get more.</string>
     <string name="random_alarm">Random alarm from this search</string>
     <string name="search_random_set">The alarm will play a random release tagged %1$s.</string>
     <string name="no_stream">No free stream on Bandcamp</string>
@@ -103,7 +101,7 @@
     <string name="scrobble_connecting">Connecting…</string>
     <string name="scrobble_failed">Failed: %1$s</string>
     <string name="bandcamp_note">wakescrobble is not made by or linked to Bandcamp. It plays the free streams of bandcamp.com. If you like what wakes you up, buy it there: it pays the artists.</string>
-    <string name="link_not_supported">This link has no releases to list. Use the page of an artist, a label or a release.</string>
+    <string name="link_not_supported">Type a name without spaces, as in smuv.bandcamp.com, or paste the link of an artist, a label or a release.</string>
     <string name="page_failed">No release could be read on %1$s</string>
     <string name="search_random_page_set">The alarm will play a random release from %1$s.</string>
     <string name="alarm_random_page">A random release from %1$s, a new one each time</string>
@@ -175,6 +173,15 @@
     <string name="report_failed">The report could not be created.</string>
     <string name="about_copyright" translatable="false">© 2026 Damien Gosset</string>
     <string name="about_website" translatable="false">www.sweeep.fr</string>
+    <string name="search_hint">Bandcamp link or name, e.g. smuv</string>
+    <string name="menu_report">Report</string>
+    <string name="stats">Listeners: %1$s | Plays: %2$s</string>
+    <string name="stats_no_key">For listeners and plays, add your Last.fm API key in Scrobbling</string>
+    <string name="stats_unknown">Not on Last.fm yet</string>
+    <string name="stats_failed">Last.fm did not answer</string>
+    <string name="see_release">Release and tags</string>
+    <string name="listened_at">Listened: %1$s</string>
+    <string name="scrobbled_to">Scrobbled to %1$s</string>
     <plurals name="search_count">
         <item quantity="one">%1$s release</item>
         <item quantity="other">%1$s releases</item>
@@ -186,5 +193,9 @@
     <plurals name="import_done">
         <item quantity="one">Backup restored: %1$d release added</item>
         <item quantity="other">Backup restored: %1$d releases added</item>
+    </plurals>
+    <plurals name="and_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
     </plurals>
 </resources>

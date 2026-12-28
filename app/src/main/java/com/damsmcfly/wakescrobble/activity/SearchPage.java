@@ -4,16 +4,12 @@ package com.damsmcfly.wakescrobble.activity;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
 import android.widget.Button;
-import android.widget.Filter;
+import android.widget.EditText;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -36,17 +32,16 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Bandcamp releases having all the chosen tags
+// Releases of a Bandcamp page, or having all the chosen genres
 class SearchPage extends Page {
   private static final String LOG_TAG = SearchPage.class.getSimpleName();
-  private static final long SUGGESTION_DELAY_MS = 400;
   private static final String[] GENRES = {
     "electronic", "ambient", "rock", "metal", "alternative", "hip-hop/rap", "experimental", "punk", "folk", "pop", "jazz",
     "soundtrack", "world", "acoustic", "funk", "r&b/soul", "classical", "reggae", "country", "blues", "latin", "devotional",
     "spoken word"};
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
-  private final AutoCompleteTextView tagEditText;
+  private final EditText inputEditText;
   private final ViewGroup tagsLayout;
   private final View tagsScrollView;
   private final TextView statusTextView;
@@ -57,45 +52,26 @@ class SearchPage extends Page {
   private SearchQuery query = new SearchQuery();
   private final List<SearchResult> results = new ArrayList<>();
   private String cursor = "";
-  // Only the latest search and suggestions are shown
+  // Only the latest search is shown
   private int searchId = 0;
-  private int suggestionId = 0;
   private boolean isFirstShow = true;
 
   SearchPage(@NonNull MainActivity activity) {
     super(activity, R.layout.page_search, R.string.title_search);
-    tagEditText = view.findViewById(R.id.tag_edit_text);
+    inputEditText = view.findViewById(R.id.search_edit_text);
     tagsLayout = view.findViewById(R.id.tags_layout);
     tagsScrollView = view.findViewById(R.id.tags_scroll_view);
     statusTextView = view.findViewById(R.id.search_status_text_view);
     moreButton = view.findViewById(R.id.more_button);
     randomButton = view.findViewById(R.id.random_button);
-    // Suggestions
-    final TagAdapter tagAdapter = new TagAdapter();
-    tagEditText.setAdapter(tagAdapter);
-    tagEditText.setOnItemClickListener((parent, itemView, position, id) -> addTag(tagAdapter.getItem(position)));
-    tagEditText.addTextChangedListener(new TextWatcher() {
-      @Override
-      public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-      }
-
-      @Override
-      public void onTextChanged(CharSequence s, int start, int before, int count) {
-      }
-
-      @Override
-      public void afterTextChanged(Editable text) {
-        suggest(tagAdapter, text.toString().trim());
-      }
-    });
-    tagEditText.setOnEditorActionListener((textView, actionId, event) -> {
-      if ((actionId == EditorInfo.IME_ACTION_DONE) || (actionId == EditorInfo.IME_NULL)) {
+    inputEditText.setOnEditorActionListener((textView, actionId, event) -> {
+      if ((actionId == EditorInfo.IME_ACTION_SEARCH) || (actionId == EditorInfo.IME_NULL)) {
         addText();
         return true;
       }
       return false;
     });
-    view.findViewById(R.id.add_button).setOnClickListener(v -> addText());
+    view.findViewById(R.id.search_button).setOnClickListener(v -> addText());
     final ViewGroup genresLayout = view.findViewById(R.id.genres_layout);
     for (final String genre : GENRES) {
       final TextView chip = newChip(genresLayout, genre);
@@ -157,7 +133,6 @@ class SearchPage extends Page {
   }
 
   private void addTag(Tag tag) {
-    tagEditText.setText("");
     if ((tag != null) && !query.tags.contains(tag)) {
       // Tags or page, not both
       query.url = "";
@@ -167,20 +142,16 @@ class SearchPage extends Page {
     }
   }
 
-  // Tag, or link to a Bandcamp page
+  // Link of a Bandcamp page, or its handle
   private void addText() {
-    final String text = tagEditText.getText().toString().trim();
-    if (!SearchQuery.isLink(text)) {
-      addTag(Tag.fromText(text));
-      return;
-    }
-    final SearchQuery linkQuery = SearchQuery.fromLink(text);
-    if (linkQuery == null) {
+    final SearchQuery inputQuery = SearchQuery.fromInput(inputEditText.getText().toString());
+    if (inputQuery == null) {
       activity.tell(activity.getString(R.string.link_not_supported));
       return;
     }
-    tagEditText.setText("");
-    query = linkQuery.with(query.sort);
+    inputEditText.setText("");
+    activity.hideKeyboard(inputEditText);
+    query = inputQuery.with(query.sort);
     showTags();
     search();
   }
@@ -219,34 +190,6 @@ class SearchPage extends Page {
     chip.setText(text);
     parent.addView(chip);
     return chip;
-  }
-
-  private void suggest(@NonNull TagAdapter tagAdapter, @NonNull String text) {
-    final int id = ++suggestionId;
-    if ((text.length() < 2) || SearchQuery.isLink(text)) {
-      return;
-    }
-    handler.postDelayed(() -> {
-      if (id != suggestionId) {
-        return;
-      }
-      executor.execute(() -> {
-        try {
-          final List<Tag> tags = Bandcamp.suggestTags(text);
-          handler.post(() -> {
-            if (id == suggestionId) {
-              tagAdapter.setTags(tags);
-              if (tagEditText.hasFocus() && tagEditText.isAttachedToWindow() && !tags.isEmpty()) {
-                tagEditText.showDropDown();
-              }
-            }
-          });
-        } catch (Exception exception) {
-          // Any tag can be typed without suggestions
-          Log.d(LOG_TAG, "No suggestions", exception);
-        }
-      });
-    }, SUGGESTION_DELAY_MS);
   }
 
   private void search() {
@@ -311,35 +254,5 @@ class SearchPage extends Page {
     moreButton.setVisibility((cursor.isEmpty() || answer.results.isEmpty()) ? View.GONE : View.VISIBLE);
     randomButton.setVisibility(isPlayable ? View.VISIBLE : View.GONE);
     showResults();
-  }
-
-  // Shows what Bandcamp suggests, as is
-  private class TagAdapter extends ArrayAdapter<Tag> {
-    private final Filter filter = new Filter() {
-      @Override
-      protected FilterResults performFiltering(CharSequence constraint) {
-        return new FilterResults();
-      }
-
-      @Override
-      protected void publishResults(CharSequence constraint, FilterResults filterResults) {
-        notifyDataSetChanged();
-      }
-    };
-
-    TagAdapter() {
-      super(activity, R.layout.view_spinner_item, new ArrayList<>());
-    }
-
-    void setTags(@NonNull List<Tag> tags) {
-      clear();
-      addAll(tags);
-    }
-
-    @Override
-    @NonNull
-    public Filter getFilter() {
-      return filter;
-    }
   }
 }

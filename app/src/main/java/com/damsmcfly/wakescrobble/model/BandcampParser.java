@@ -9,8 +9,6 @@ import org.json.JSONObject;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -78,20 +76,6 @@ public final class BandcampParser {
       throw new JSONException("unknown answer " + results.getJSONObject(0).names());
     }
     return page;
-  }
-
-  public static List<Tag> parseTags(String answer) throws JSONException {
-    final JSONArray array = new JSONArray(answer);
-    final List<Tag> tags = new ArrayList<>();
-    for (int i = 0; i < array.length(); i++) {
-      final JSONObject item = array.getJSONObject(i);
-      final String slug = any(item, "norm_name");
-      final String name = any(item, "display_name");
-      if (!slug.isEmpty()) {
-        tags.add(new Tag(name.isEmpty() ? slug : name, slug));
-      }
-    }
-    return tags;
   }
 
   // Releases of an artist or label, or the only one: Bandcamp then shows it directly.

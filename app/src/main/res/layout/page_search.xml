@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tags, then the releases that have them all -->
+<!-- Page or genres, then the releases -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,25 +12,23 @@
         android:paddingHorizontal="16dp"
         android:paddingTop="12dp">
 
-        <AutoCompleteTextView
-            android:id="@+id/tag_edit_text"
+        <EditText
+            android:id="@+id/search_edit_text"
             style="@style/FormInput"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:completionThreshold="2"
-            android:hint="@string/tag_hint"
-            android:imeOptions="actionDone|flagNoExtractUi"
-            android:inputType="text|textNoSuggestions"
-            android:popupBackground="@drawable/dropdown_popup_background"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch|flagNoExtractUi"
+            android:inputType="textUri"
             android:textColor="@color/text" />
 
         <Button
-            android:id="@+id/add_button"
+            android:id="@+id/search_button"
             style="@style/FormButton"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:minWidth="72dp"
-            android:text="@string/add" />
+            android:text="@string/title_search" />
     </LinearLayout>
 
     <HorizontalScrollView

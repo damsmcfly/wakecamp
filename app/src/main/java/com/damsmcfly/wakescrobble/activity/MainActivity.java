@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -53,14 +54,14 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Four tabs above the player (alarm, search, releases, speakers), and a side menu for the rest
+// Four tabs above the player (releases, history, search, speakers), and a side menu for the rest
 public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Listener {
   private static final String LOG_TAG = MainActivity.class.getSimpleName();
   private static final String KEY_TAB = "tab";
   private static final String KEY_MENU = "menu";
   private static final String DONATION_URL =
     "https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=daaams%40laposte.net&currency_code=EUR&item_name=wakescrobble%20beer%20fund";
-  private static final int[] TABS = {R.id.nav_alarm, R.id.nav_search, R.id.nav_library, R.id.nav_speakers};
+  private static final int[] TABS = {R.id.nav_library, R.id.nav_history, R.id.nav_search, R.id.nav_speakers};
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
   // Releases being read to be saved
@@ -80,6 +81,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   private int tab = 0;
   private boolean isVisible = false;
   private ViewGroup contentView;
+  private PlayingCard playingCard;
   private View playerView;
   private ImageView playerCoverImageView;
   private TextView playerTitleTextView;
@@ -131,11 +133,11 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       return WindowInsetsCompat.CONSUMED;
     });
     contentView = findViewById(R.id.content);
-    pages = new Page[]{new AlarmPage(this), new SearchPage(this), new LibraryPage(this), new SpeakersPage(this)};
+    pages = new Page[]{new LibraryPage(this), new HistoryPage(this), new SearchPage(this), new SpeakersPage(this)};
     final Files files = new Files(this);
+    menuPages.put(R.id.menu_alarm, new AlarmPage(this));
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
     menuPages.put(R.id.menu_scrobble, new ScrobblePage(this));
-    menuPages.put(R.id.menu_history, new HistoryPage(this));
     menuPages.put(R.id.menu_settings, new SettingsPage(this));
     menuPages.put(R.id.menu_export, new TextPage(this, R.string.title_export, R.string.export_text, R.string.export_button, files::askExport));
     menuPages.put(R.id.menu_import, new TextPage(this, R.string.title_import, R.string.import_text, R.string.import_button, files::askImport));
@@ -171,7 +173,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       final int index = i;
       findViewById(TABS[i]).setOnClickListener(v -> setTab(index));
     }
+    playingCard = new PlayingCard(this);
     playerView = findViewById(R.id.player);
+    playerView.setOnClickListener(v -> playingCard.toggle());
     playerCoverImageView = findViewById(R.id.player_cover);
     playerTitleTextView = findViewById(R.id.player_title);
     playerArtistTextView = findViewById(R.id.player_artist);
@@ -281,6 +285,20 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return controller;
   }
 
+  @NonNull
+  PlayingCard getPlayingCard() {
+    return playingCard;
+  }
+
+  void showReleases() {
+    setTab(0);
+  }
+
+  void hideKeyboard(@NonNull View view) {
+    view.clearFocus();
+    getSystemService(InputMethodManager.class).hideSoftInputFromWindow(view.getWindowToken(), 0);
+  }
+
   // Shown again with the imported settings
   void resetPages() {
     recreate();
@@ -379,6 +397,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     if (newPage == null) {
       return;
     }
+    playingCard.hide();
     page = newPage;
     contentView.removeAllViews();
     contentView.addView(page.view);
@@ -398,17 +417,19 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     page.onShow();
   }
 
-  // Side menu first, then its page
+  // Side menu first, then the playing card, then the page
   private void goBack() {
     if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
       drawerLayout.closeDrawer(GravityCompat.START);
+    } else if (playingCard.isShowing()) {
+      playingCard.hide();
     } else {
       setTab(tab);
     }
   }
 
-  private void updateBack() {
-    backCallback.setEnabled(!isTab() || drawerLayout.isDrawerOpen(GravityCompat.START));
+  void updateBack() {
+    backCallback.setEnabled(!isTab() || playingCard.isShowing() || drawerLayout.isDrawerOpen(GravityCompat.START));
   }
 
   @NonNull
@@ -419,6 +440,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   private void showPlayer() {
     final boolean isShown = (controller != null) && (controller.getMediaItemCount() > 0);
     playerView.setVisibility(isShown ? View.VISIBLE : View.GONE);
+    playingCard.setPlayer(isShown ? controller : null);
     if (!isShown) {
       return;
     }

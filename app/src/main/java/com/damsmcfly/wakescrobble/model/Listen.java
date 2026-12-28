@@ -29,6 +29,8 @@ public final class Listen {
   public String releaseUrl = "";
   public String artworkUrl = "";
   public final List<String> tags = new ArrayList<>();
+  // Services that have it, for the history
+  public final List<String> scrobbledTo = new ArrayList<>();
   // When it started, in seconds
   public long startedAt;
   // Still to be sent to
@@ -148,6 +150,10 @@ public final class Listen {
     for (int i = 0; (tags != null) && (i < tags.length()); i++) {
       listen.tags.add(tags.optString(i));
     }
+    final JSONArray scrobbledTo = json.optJSONArray("scrobbledTo");
+    for (int i = 0; (scrobbledTo != null) && (i < scrobbledTo.length()); i++) {
+      listen.scrobbledTo.add(scrobbledTo.optString(i));
+    }
     return listen;
   }
 
@@ -165,6 +171,7 @@ public final class Listen {
       .put("startedAt", startedAt)
       .put("isForLastFm", isForLastFm)
       .put("isForListenBrainz", isForListenBrainz)
+      .put("scrobbledTo", new JSONArray(scrobbledTo))
       .put("tags", new JSONArray(tags));
   }
 }
