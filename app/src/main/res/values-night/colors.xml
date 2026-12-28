@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent_text">#FF8A5C</color>
+    <color name="accent_text">#629AA9</color>
     <color name="window">#121212</color>
     <color name="bar">#1F1F1F</color>
     <color name="bar_button">#2E2E2E</color>

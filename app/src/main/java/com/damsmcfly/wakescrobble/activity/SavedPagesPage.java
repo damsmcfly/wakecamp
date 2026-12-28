@@ -34,7 +34,7 @@ class SavedPagesPage extends Page {
     public void onBindViewHolder(@NonNull RowHolder holder, int position) {
       final BandPage band = bands.get(position);
       bind(holder.itemView, band);
-      holder.itemView.setOnClickListener(v -> activity.openBand(band));
+      holder.itemView.setOnClickListener(v -> activity.openBand(band, null));
     }
 
     @Override

@@ -50,7 +50,7 @@
     <string name="sort_top">Ventes</string>
     <string name="sort_new">Nouveaux</string>
     <string name="sort_random">Au hasard</string>
-    <string name="search_help">Tapez le nom d\'un artiste ou d\'un label comme dans son adresse (smuv pour smuv.bandcamp.com), ou collez un lien Bandcamp. Ou combinez des genres ci-dessus.</string>
+    <string name="search_help">Tapez le nom d\'un artiste ou d\'un label comme dans son adresse (smuv pour smuv.bandcamp.com), ou collez un lien Bandcamp.</string>
     <string name="searching">Recherche…</string>
     <string name="search_failed">Échec de la recherche : %1$s</string>
     <string name="search_nothing">Aucun album n\'a tous ces genres. Retirez-en un pour en trouver.</string>
@@ -202,6 +202,10 @@
     <string name="title_queue">File d\'attente</string>
     <string name="queue_empty">Rien à lire pour l\'instant. Dans Bibliothèque, lancez un album, ou ajoutez-le à la file d\'attente avec +.</string>
     <string name="move_track">Déplacer</string>
+    <string name="source_queue">Ma file</string>
+    <string name="mode_tags">Tags</string>
+    <string name="alarm_no_queue">La file d\'attente est vide. Dans Bibliothèque, ajoutez-y des albums avec +.</string>
+    <string name="tags_help">Touchez un ou plusieurs tags pour trouver les albums qui les ont tous.</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

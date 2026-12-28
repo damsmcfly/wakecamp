@@ -41,6 +41,30 @@
                 android:textColor="@color/text"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <!-- Instead of the title on the search page -->
+            <RadioGroup
+                android:id="@+id/search_mode_radio_group"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <RadioButton
+                    android:id="@+id/mode_search_radio_button"
+                    style="@style/SegmentButton"
+                    android:layout_height="40dp"
+                    android:background="@drawable/top_segment_background"
+                    android:text="@string/title_search" />
+
+                <RadioButton
+                    android:id="@+id/mode_tags_radio_button"
+                    style="@style/SegmentButton"
+                    android:layout_height="40dp"
+                    android:background="@drawable/top_segment_background"
+                    android:text="@string/mode_tags" />
+            </RadioGroup>
         </LinearLayout>
 
         <!-- Messages float over the page -->

@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Page or genres, then the releases -->
+<!-- Search: name or link. Tags: list, then those combined. Then the releases. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/search_input_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -31,32 +32,37 @@
             android:text="@string/title_search" />
     </LinearLayout>
 
+    <!-- Rows of tags, scrolled together -->
+    <HorizontalScrollView
+        android:id="@+id/genres_scroll_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/genres_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </HorizontalScrollView>
+
+    <!-- Tags combined -->
     <HorizontalScrollView
         android:id="@+id/tags_scroll_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:background="?attr/barColor"
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
         android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/tags_layout"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:paddingHorizontal="16dp"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/genres_layout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal" />
@@ -95,31 +101,6 @@
             android:layout_marginBottom="6dp"
             android:accessibilityLiveRegion="polite"
             android:textColor="@color/text" />
-    </LinearLayout>
-
-    <!-- Artist or label listed, with a button to save it -->
-    <LinearLayout
-        android:id="@+id/search_band_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/barColor"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingEnd="8dp"
-        android:visibility="gone">
-
-        <include
-            layout="@layout/row_band"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1" />
-
-        <ImageButton
-            android:id="@+id/save_band_button"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/save_page" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

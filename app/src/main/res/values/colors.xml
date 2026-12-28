@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="white">#FFFFFF</color>
-    <color name="accent">#B83A0E</color>
-    <!-- Accent on the window background -->
-    <color name="accent_text">#B83A0E</color>
+    <color name="accent">#629AA9</color>
+    <!-- Text on the accent colour: white would be hard to read -->
+    <color name="on_accent">#0E1C21</color>
+    <!-- Accent as text: darker on a light background, to be readable -->
+    <color name="accent_text">#3F7483</color>
     <color name="window">#FAFAFA</color>
     <color name="bar">#ECECEC</color>
     <color name="bar_button">#DCDCDC</color>

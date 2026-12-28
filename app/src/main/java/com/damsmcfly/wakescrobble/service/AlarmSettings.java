@@ -20,9 +20,10 @@ import java.util.List;
 
 // What the alarm plays and when, as set on the alarm page
 public final class AlarmSettings {
-  // Music: releases checked by the user, or a random one from a search
+  // Music: releases chosen in the library, a random one from a search, or the player's queue
   public static final int SOURCE_RELEASES = 0;
   public static final int SOURCE_SEARCH = 1;
+  public static final int SOURCE_QUEUE = 2;
   // One bit per day, bit index is Calendar.DAY_OF_WEEK - 1. No day: rings once.
   private static final int WEEKDAYS = 0x3E;
   private static final String LOG_TAG = AlarmSettings.class.getSimpleName();

@@ -8,6 +8,7 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 - **Pages and library**: save artists, labels and releases; swipe right to delete
 - **Playlist**: a release opens as a playlist; tap a track to play it, queue whole releases from the library; in the queue, drag tracks to reorder them and swipe right to delete
 - **Your choice**: choose one or more releases of the library; each alarm plays the next one, or shuffles them
+- **My queue**: or wake up to the player's queue, which is kept when the app is closed
 - **Random**: or let each alarm pick a new release from a search
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled
 - **Scrobbling**: Last.fm and ListenBrainz (official or compatible server), by Last.fm's rules (half the track, or 4 minutes); without connection, scrobbles wait and are sent later

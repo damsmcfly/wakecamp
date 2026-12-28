@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Releases of a saved artist or label
+// Releases of an artist or label
 class BandReleasesPage extends Page {
   private static final String LOG_TAG = BandReleasesPage.class.getSimpleName();
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -62,14 +62,30 @@ class BandReleasesPage extends Page {
     return (band == null) ? super.getTitle() : band.name;
   }
 
-  void setBand(@NonNull BandPage newBand) {
+  // With its releases if they were just found
+  void setBand(@NonNull BandPage newBand, @Nullable List<SearchResult> found) {
     // Opened again: already here
     if ((band != null) && band.url.equals(newBand.url) && !results.isEmpty()) {
       return;
     }
     band = newBand;
     results.clear();
-    load();
+    recyclerView.scrollToPosition(0);
+    if (found == null) {
+      load();
+    } else {
+      loadId++;
+      showResults(found);
+    }
+  }
+
+  private void showResults(@NonNull List<SearchResult> found) {
+    results.addAll(found);
+    statusTextView.setText(activity.getResources().getQuantityString(
+      R.plurals.search_count, results.size(), NumberFormat.getInstance().format(results.size())));
+    retryButton.setVisibility(View.GONE);
+    randomButton.setVisibility(View.VISIBLE);
+    onShow();
   }
 
   private void load() {
@@ -82,7 +98,6 @@ class BandReleasesPage extends Page {
     retryButton.setVisibility(View.GONE);
     randomButton.setVisibility(View.GONE);
     onShow();
-    recyclerView.scrollToPosition(0);
     executor.execute(() -> {
       List<SearchResult> loaded = null;
       try {
@@ -100,11 +115,7 @@ class BandReleasesPage extends Page {
           retryButton.setVisibility(View.VISIBLE);
           return;
         }
-        results.addAll(answer);
-        statusTextView.setText(activity.getResources().getQuantityString(
-          R.plurals.search_count, results.size(), NumberFormat.getInstance().format(results.size())));
-        randomButton.setVisibility(View.VISIBLE);
-        onShow();
+        showResults(answer);
       });
     });
   }

@@ -24,7 +24,10 @@ import android.widget.ToggleButton;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.Player;
 
 import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.Release;
@@ -33,6 +36,7 @@ import com.damsmcfly.wakescrobble.service.AlarmService;
 import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Library;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +48,8 @@ class AlarmPage extends Page {
   private static final int[] SNOOZE_BUTTONS = {R.id.snooze_5_radio_button, R.id.snooze_10_radio_button, R.id.snooze_15_radio_button};
   private static final int[] FADE_SECONDS = {0, 30, 60};
   private static final int[] FADE_BUTTONS = {R.id.fade_off_radio_button, R.id.fade_30_radio_button, R.id.fade_60_radio_button};
+  private static final int[] SOURCES = {AlarmSettings.SOURCE_RELEASES, AlarmSettings.SOURCE_QUEUE, AlarmSettings.SOURCE_SEARCH};
+  private static final int[] SOURCE_BUTTONS = {R.id.source_releases_radio_button, R.id.source_queue_radio_button, R.id.source_search_radio_button};
   private static final int MAX_LINES = 3;
   private static final long REFRESH_MS = 30_000;
   private final Handler handler = new Handler(Looper.getMainLooper());
@@ -58,6 +64,9 @@ class AlarmPage extends Page {
   private final RadioGroup sourceRadioGroup;
   private final RadioGroup orderRadioGroup;
   private final SwitchCompat onSwitch;
+  // Shown, null for another source
+  @Nullable
+  private List<String> queueLines = null;
   // Countdown kept right while the page is shown
   private final Runnable refresher = new Runnable() {
     @Override
@@ -135,10 +144,17 @@ class AlarmPage extends Page {
   @Override
   void onShow() {
     sourceRadioGroup.setOnCheckedChangeListener(null);
-    sourceRadioGroup.check((settings.getSource() == AlarmSettings.SOURCE_SEARCH) ?
-      R.id.source_search_radio_button : R.id.source_releases_radio_button);
+    for (int i = 0; i < SOURCES.length; i++) {
+      if (SOURCES[i] == settings.getSource()) {
+        sourceRadioGroup.check(SOURCE_BUTTONS[i]);
+      }
+    }
     sourceRadioGroup.setOnCheckedChangeListener((group, checkedId) -> {
-      settings.setSource((checkedId == R.id.source_search_radio_button) ? AlarmSettings.SOURCE_SEARCH : AlarmSettings.SOURCE_RELEASES);
+      for (int i = 0; i < SOURCES.length; i++) {
+        if (SOURCE_BUTTONS[i] == checkedId) {
+          settings.setSource(SOURCES[i]);
+        }
+      }
       showMusic();
     });
     orderRadioGroup.setOnCheckedChangeListener(null);
@@ -174,47 +190,92 @@ class AlarmPage extends Page {
     });
   }
 
+  // The player's queue has changed
+  void onQueueChanged() {
+    if ((settings.getSource() == AlarmSettings.SOURCE_QUEUE) && !getQueueLines().equals(queueLines)) {
+      showMusic();
+    }
+  }
+
+  // From the track the alarm would start with
+  @NonNull
+  private List<String> getQueueLines() {
+    final List<String> lines = new ArrayList<>();
+    final Player player = activity.getController();
+    final int count = (player == null) ? 0 : player.getMediaItemCount();
+    for (int i = 0; i < count; i++) {
+      final MediaMetadata metadata = player.getMediaItemAt((player.getCurrentMediaItemIndex() + i) % count).mediaMetadata;
+      lines.add(activity.getString(R.string.artist_title, metadata.artist, metadata.title));
+    }
+    return lines;
+  }
+
   private void showMusic() {
-    final boolean isSearch = (settings.getSource() == AlarmSettings.SOURCE_SEARCH);
+    final int source = settings.getSource();
     final List<Release> alarms = Library.getInstance(activity).getAlarms();
-    orderRadioGroup.setVisibility((isSearch || (alarms.size() < 2)) ? View.GONE : View.VISIBLE);
-    if (isSearch) {
+    orderRadioGroup.setVisibility(((source == AlarmSettings.SOURCE_RELEASES) && (alarms.size() > 1)) ? View.VISIBLE : View.GONE);
+    // One line each, tapped to open it
+    final List<String> lines = new ArrayList<>();
+    queueLines = (source == AlarmSettings.SOURCE_QUEUE) ? getQueueLines() : null;
+    if (queueLines != null) {
+      lines.addAll(queueLines);
+    } else if (source == AlarmSettings.SOURCE_RELEASES) {
+      for (final Release release : alarms) {
+        lines.add(activity.getString(R.string.artist_title, release.artist, release.title));
+      }
+    }
+    if (lines.isEmpty()) {
       final String label = settings.getQuery().getLabel();
-      musicTextView.setText(label.isEmpty() ?
-        activity.getString(R.string.alarm_no_search) : activity.getString(settings.getQuery().url.isEmpty() ? R.string.alarm_random_from : R.string.alarm_random_page, label));
-    } else if (alarms.isEmpty()) {
-      musicTextView.setText(R.string.alarm_no_release);
+      musicTextView.setText(((source != AlarmSettings.SOURCE_SEARCH) || label.isEmpty()) ? activity.getString(getMissing(source)) :
+        activity.getString(settings.getQuery().url.isEmpty() ? R.string.alarm_random_from : R.string.alarm_random_page, label));
     }
-    // One line per release, tapped to open it
+    musicTextView.setVisibility(lines.isEmpty() ? View.VISIBLE : View.GONE);
+    releasesLayout.setVisibility(lines.isEmpty() ? View.GONE : View.VISIBLE);
     releasesLayout.removeAllViews();
-    final boolean isList = !isSearch && !alarms.isEmpty();
-    musicTextView.setVisibility(isList ? View.GONE : View.VISIBLE);
-    releasesLayout.setVisibility(isList ? View.VISIBLE : View.GONE);
-    if (isList) {
-      for (final Release release : alarms.subList(0, Math.min(MAX_LINES, alarms.size()))) {
-        final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, releasesLayout, false);
-        line.setText(activity.getString(R.string.artist_title, release.artist, release.title));
-        line.setOnClickListener(v -> activity.onOpen(release.url));
-        releasesLayout.addView(line);
-      }
-      final int more = alarms.size() - MAX_LINES;
-      if (more > 0) {
-        final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, releasesLayout, false);
-        line.setText(activity.getResources().getQuantityString(R.plurals.and_more, more, more));
-        line.setOnClickListener(v -> activity.showReleases());
-        releasesLayout.addView(line);
-      }
+    for (int i = 0; i < Math.min(MAX_LINES, lines.size()); i++) {
+      final int index = i;
+      addLine(lines.get(i), () -> {
+        if (source == AlarmSettings.SOURCE_QUEUE) {
+          activity.openQueue();
+        } else {
+          activity.onOpen(alarms.get(index).url);
+        }
+      });
     }
+    final int more = lines.size() - MAX_LINES;
+    if (more > 0) {
+      addLine(activity.getResources().getQuantityString(R.plurals.and_more, more, more), () -> {
+        if (source == AlarmSettings.SOURCE_QUEUE) {
+          activity.openQueue();
+        } else {
+          activity.showReleases();
+        }
+      });
+    }
+  }
+
+  private void addLine(@NonNull String text, @NonNull Runnable onClick) {
+    final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, releasesLayout, false);
+    line.setText(text);
+    line.setOnClickListener(v -> onClick.run());
+    releasesLayout.addView(line);
+  }
+
+  // What to do when there is nothing to play
+  private static int getMissing(int source) {
+    return (source == AlarmSettings.SOURCE_SEARCH) ? R.string.alarm_no_search :
+      (source == AlarmSettings.SOURCE_QUEUE) ? R.string.alarm_no_queue : R.string.alarm_no_release;
   }
 
   // Tells the user if there is none
   private boolean hasMusic() {
-    final boolean isSearch = (settings.getSource() == AlarmSettings.SOURCE_SEARCH);
-    if (isSearch ? settings.getQuery().isEmpty() : Library.getInstance(activity).getAlarms().isEmpty()) {
-      activity.tell(activity.getString(isSearch ? R.string.alarm_no_search : R.string.alarm_no_release));
-      return false;
+    final int source = settings.getSource();
+    final boolean isMissing = (source == AlarmSettings.SOURCE_SEARCH) ? settings.getQuery().isEmpty() :
+      (source == AlarmSettings.SOURCE_QUEUE) ? getQueueLines().isEmpty() : Library.getInstance(activity).getAlarms().isEmpty();
+    if (isMissing) {
+      activity.tell(activity.getString(getMissing(source)));
     }
-    return true;
+    return !isMissing;
   }
 
   private void turnOn() {

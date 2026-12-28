@@ -94,6 +94,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   // Opened from any list
   private ReleasePage releasePage;
   private QueuePage queuePage;
+  private AlarmPage alarmPage;
   // Pages to go back to, the latest one last; each only once
   private final List<Page> backPages = new ArrayList<>();
   // Shown, or below the page shown
@@ -157,7 +158,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     releasePage = new ReleasePage(this);
     queuePage = new QueuePage(this);
     final Files files = new Files(this);
-    menuPages.put(R.id.menu_alarm, new AlarmPage(this));
+    alarmPage = new AlarmPage(this);
+    menuPages.put(R.id.menu_alarm, alarmPage);
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
     menuPages.put(R.id.menu_scrobble, new ScrobblePage(this));
     menuPages.put(R.id.menu_settings, new SettingsPage(this));
@@ -322,6 +324,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return playingCard;
   }
 
+  void openQueue() {
+    openPage(queuePage);
+  }
+
   void showReleases() {
     openPage(pages[TAB_LIBRARY]);
   }
@@ -360,8 +366,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return rows;
   }
 
-  void openBand(@NonNull BandPage band) {
-    bandReleasesPage.setBand(band);
+  // With its releases if they were just found
+  void openBand(@NonNull BandPage band, @Nullable List<SearchResult> found) {
+    bandReleasesPage.setBand(band, found);
     openPage(bandReleasesPage);
   }
 
@@ -526,7 +533,11 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     tab = Math.max(0, index);
     contentView.removeAllViews();
     contentView.addView(page.view);
-    ((TextView) findViewById(R.id.title)).setText(page.getTitle());
+    // The search page has its two buttons instead of a title
+    final TextView titleTextView = findViewById(R.id.title);
+    titleTextView.setText(page.getTitle());
+    titleTextView.setVisibility((page == pages[0]) ? View.GONE : View.VISIBLE);
+    findViewById(R.id.search_mode_radio_group).setVisibility((page == pages[0]) ? View.VISIBLE : View.GONE);
     final ImageButton menuButton = findViewById(R.id.menu_button);
     menuButton.setImageResource(isTab(page) ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
     menuButton.setContentDescription(getString(isTab(page) ? R.string.menu : R.string.back));
@@ -575,6 +586,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     playerView.setVisibility(isShown ? View.VISIBLE : View.GONE);
     playingCard.setPlayer(isShown ? controller : null);
     queuePage.setPlayer(isShown ? controller : null);
+    if (page == alarmPage) {
+      alarmPage.onQueueChanged();
+    }
     final MediaItem mediaItem = isShown ? controller.getCurrentMediaItem() : null;
     releasePage.setPlaying((mediaItem == null) ? "" : mediaItem.mediaId);
     if (!isShown) {

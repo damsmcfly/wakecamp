@@ -51,7 +51,7 @@
     <string name="sort_top">Best-selling</string>
     <string name="sort_new">New</string>
     <string name="sort_random">Random</string>
-    <string name="search_help">Type the name of an artist or label as in its address (smuv for smuv.bandcamp.com), or paste a Bandcamp link. Or combine genres above.</string>
+    <string name="search_help">Type the name of an artist or label as in its address (smuv for smuv.bandcamp.com), or paste a Bandcamp link.</string>
     <string name="searching">Searching…</string>
     <string name="search_failed">Search failed: %1$s</string>
     <string name="search_nothing">No release has all these genres. Remove one to get more.</string>
@@ -205,6 +205,10 @@
     <string name="title_queue">Queue</string>
     <string name="queue_empty">Nothing to play yet. In Library, play a release, or add it to the queue with +.</string>
     <string name="move_track">Move</string>
+    <string name="source_queue">My queue</string>
+    <string name="mode_tags">Tags</string>
+    <string name="alarm_no_queue">The queue is empty. In Library, add releases to it with +.</string>
+    <string name="tags_help">Tap one or more tags to find releases that have them all.</string>
     <plurals name="search_count">
         <item quantity="one">%1$s release</item>
         <item quantity="other">%1$s releases</item>
