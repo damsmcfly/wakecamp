@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            style="@style/SettingsSection"
+            android:layout_marginTop="8dp"
+            android:text="@string/lastfm" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/lastfm_switch"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/scrobble_on"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/lastfm_last_text_view"
+            style="@style/SettingsHint"
+            android:textColor="@color/text"
+            android:textIsSelectable="true" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="@string/username"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/lastfm_user_edit_text"
+            style="@style/FormInput"
+            android:hint="@string/username_hint"
+            android:inputType="text|textNoSuggestions"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="@string/lastfm_api_key"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/lastfm_api_key_edit_text"
+            style="@style/FormInput"
+            android:hint="@string/lastfm_api_key_hint"
+            android:inputType="text|textNoSuggestions"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="@string/lastfm_secret"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/lastfm_secret_edit_text"
+            style="@style/FormInput"
+            android:hint="@string/lastfm_secret_hint"
+            android:inputType="text|textNoSuggestions"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="@string/lastfm_password"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/lastfm_password_edit_text"
+            style="@style/FormInput"
+            android:hint="@string/lastfm_password_hint"
+            android:inputType="textPassword"
+            android:textColor="@color/text" />
+
+        <Button
+            android:id="@+id/lastfm_connect_button"
+            style="@style/FormButton"
+            android:layout_gravity="end"
+            android:layout_marginTop="10dp"
+            android:text="@string/connect" />
+
+        <TextView
+            android:id="@+id/lastfm_status_text_view"
+            style="@style/SettingsHint"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:autoLink="web"
+            android:text="@string/lastfm_help"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/SettingsSection"
+            android:layout_marginTop="32dp"
+            android:text="@string/listenbrainz" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/listenbrainz_switch"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/scrobble_on"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/listenbrainz_last_text_view"
+            style="@style/SettingsHint"
+            android:textColor="@color/text"
+            android:textIsSelectable="true" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="@string/listenbrainz_token"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/listenbrainz_token_edit_text"
+            style="@style/FormInput"
+            android:hint="@string/listenbrainz_token_hint"
+            android:inputType="text|textNoSuggestions"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/FormLabel"
+            android:text="@string/listenbrainz_url"
+            android:textColor="@color/text" />
+
+        <EditText
+            android:id="@+id/listenbrainz_url_edit_text"
+            style="@style/FormInput"
+            android:hint="@string/listenbrainz_url_hint"
+            android:inputType="textUri"
+            android:textColor="@color/text" />
+
+        <Button
+            android:id="@+id/listenbrainz_check_button"
+            style="@style/FormButton"
+            android:layout_gravity="end"
+            android:layout_marginTop="10dp"
+            android:text="@string/check_token" />
+
+        <TextView
+            android:id="@+id/listenbrainz_status_text_view"
+            style="@style/SettingsHint"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:autoLink="web"
+            android:text="@string/listenbrainz_help"
+            android:textColor="@color/text" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="32dp"
+            android:text="@string/bandcamp_note"
+            android:textColor="@color/text" />
+
+    </LinearLayout>
+
+</ScrollView>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tags, then the releases that have them all -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp">
+
+        <AutoCompleteTextView
+            android:id="@+id/tag_edit_text"
+            style="@style/FormInput"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:completionThreshold="2"
+            android:hint="@string/tag_hint"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="text|textNoSuggestions"
+            android:popupBackground="@drawable/dropdown_popup_background"
+            android:textColor="@color/text" />
+
+        <Button
+            android:id="@+id/add_button"
+            style="@style/FormButton"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="72dp"
+            android:text="@string/add" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/tags_scroll_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/tags_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/genres_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="13dp"
+        android:paddingTop="8dp">
+
+        <RadioGroup
+            android:id="@+id/sort_radio_group"
+            style="@style/SegmentGroup">
+
+            <RadioButton
+                android:id="@+id/sort_top_radio_button"
+                style="@style/SegmentButton"
+                android:text="@string/sort_top" />
+
+            <RadioButton
+                android:id="@+id/sort_new_radio_button"
+                style="@style/SegmentButton"
+                android:text="@string/sort_new" />
+
+            <RadioButton
+                android:id="@+id/sort_random_radio_button"
+                style="@style/SegmentButton"
+                android:text="@string/sort_random" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/search_status_text_view"
+            style="@style/SettingsHint"
+            android:layout_marginBottom="6dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/text" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/search_recycler_view"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
+
+        <Button
+            android:id="@+id/more_button"
+            style="@style/OutlineButton"
+            android:layout_marginEnd="8dp"
+            android:text="@string/more"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/random_button"
+            style="@style/FormButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/random_alarm"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,15 @@
+*.iml
+.gradle
+/local.properties
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+/.idea
+/app/debug
+/key
+/CLAUDE.md
+.claude/
+# Signing keys never go in the repository
+*.jks
+*.keystore

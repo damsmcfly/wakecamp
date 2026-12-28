@@ -1,0 +1,186 @@
+// Copyright (c) 2026 damsmcfly. MIT License, see LICENSE.
+
+package com.damsmcfly.wakescrobble.model;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.util.Map;
+
+// Made-up releases, in the form of Bandcamp's pages
+public class ModelTest {
+  private static JSONObject track(long id, Integer number, String artist, String title, double duration, boolean isFree) {
+    return new JSONObject()
+      .put("track_id", id)
+      .put("track_num", (number == null) ? JSONObject.NULL : number)
+      .put("artist", (artist == null) ? JSONObject.NULL : artist)
+      .put("title", title)
+      .put("duration", duration)
+      .put("title_link", "/track/t" + id)
+      .put("file", isFree ? new JSONObject().put("mp3-128", "https://t4.bcbits.com/stream/" + id) : JSONObject.NULL);
+  }
+
+  private static String page(String type, String artist, String title, String albumUrl, String linked, JSONObject... tracks) {
+    final JSONObject data = new JSONObject()
+      .put("id", 42)
+      .put("item_type", type)
+      .put("artist", artist)
+      .put("url", "http://label.example/album/x")
+      .put("album_url", (albumUrl == null) ? JSONObject.NULL : albumUrl)
+      .put("art_id", 76513327)
+      .put("album_release_date", "24 Dec 2026 00:00:00 GMT")
+      .put("current", new JSONObject().put("title", title))
+      .put("trackinfo", new JSONArray(tracks));
+    return "<html><script type=\"application/ld+json\">\n" + linked + "\n</script><script data-tralbum=\"" +
+      data.toString().replace("&", "&amp;").replace("\"", "&quot;").replace("'", "&#39;") + "\"></script></html>";
+  }
+
+  @Test
+  public void album() throws Exception {
+    final Release release = BandcampParser.parseRelease(page("album", "Zoë & The \"Owls\"", " Night\u00A0 Birds ", null,
+      "{\"publisher\":{\"name\":\"Hoot Records\"},\"keywords\":[\"ambient\",\"drone\"]}",
+      track(1, 1, null, "Dusk &amp; Dawn", 100.4, true), track(2, 2, null, "It's Late", 29, false)));
+    assertEquals("Zoë & The \"Owls\"", release.artist);
+    assertEquals("Night Birds", release.getAlbum());
+    assertEquals("Hoot Records", release.label);
+    assertEquals("2026-12-24", release.date);
+    assertEquals("https://f4.bcbits.com/img/a0076513327_10.jpg", release.artworkUrl);
+    assertEquals("https://f4.bcbits.com/img/a0076513327_7.jpg", Release.resize(release.artworkUrl, 7));
+    assertEquals(2, release.tags.size());
+    assertEquals(1, release.getPlayable().size());
+    assertEquals("It's Late", release.tracks.get(1).title);
+    assertEquals("https://label.example/track/t1", release.tracks.get(0).url);
+    assertEquals(100, release.tracks.get(0).duration);
+  }
+
+  @Test
+  public void compilation() throws Exception {
+    final Release release = BandcampParser.parseRelease(page("album", "Various Artists", "Comp", null, "not json",
+      track(1, 1, null, "Alba - One", 100, true), track(2, 2, "Brio", "Brio – Two", 100, true),
+      track(3, 3, "Coda", "Three - Reprise", 100, true)));
+    assertEquals("Alba", release.tracks.get(0).artist);
+    assertEquals("One", release.tracks.get(0).title);
+    assertEquals("Brio", release.tracks.get(1).artist);
+    assertEquals("Two", release.tracks.get(1).title);
+    assertEquals("Three - Reprise", release.tracks.get(2).title);
+    final Map<String, String> params = Listen.of(release, release.tracks.get(0)).toLastFm(true);
+    assertEquals("Various Artists", params.get("albumArtist"));
+    assertEquals("Alba", params.get("artist"));
+    assertFalse(params.containsKey("timestamp"));
+  }
+
+  @Test
+  public void titlesAreLeftAloneWhenUnsure() throws Exception {
+    final Release release = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "Part 1 - Rain", 100, true), track(2, 2, null, "99 Reasons", 100, true)));
+    assertEquals("Part 1 - Rain", release.tracks.get(0).title);
+    assertEquals("Solo", release.tracks.get(0).artist);
+    assertEquals("99 Reasons", release.tracks.get(1).title);
+  }
+
+  @Test
+  public void numbersAndArtistInTitles() throws Exception {
+    final Release release = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "01. Solo - Rain", 100, true), track(2, 2, null, "02 Sun", 100, true)));
+    assertEquals("Rain", release.tracks.get(0).title);
+    assertEquals("Sun", release.tracks.get(1).title);
+  }
+
+  @Test
+  public void singleAndAlbumTrack() throws Exception {
+    final Release single = BandcampParser.parseRelease(page("track", "Solo", "Song", null,
+      "{\"inAlbum\":{\"name\":\"Song\"}}", track(1, null, null, "Song", 200, true)));
+    assertEquals("", single.getAlbum());
+    assertFalse(Listen.of(single, single.tracks.get(0)).toLastFm(false).containsKey("album"));
+    final Release track = BandcampParser.parseRelease(page("track", "Solo", "Song", "/album/lp",
+      "{\"inAlbum\":{\"name\":\"The LP\"}}", track(1, 4, null, "Song", 200, true)));
+    assertEquals("The LP", track.getAlbum());
+  }
+
+  @Test
+  public void correctedTagsSurviveRefresh() throws Exception {
+    final Release first = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "Rain", 100, false)));
+    first.isAlarm = true;
+    first.tracks.get(0).title = "Rain (Live)";
+    final Release fresh = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "Rain", 100, true), track(2, 2, null, "Sun", 100, true)));
+    final Release merged = first.withStreams(fresh);
+    assertTrue(merged.isAlarm);
+    assertEquals("Rain (Live)", merged.tracks.get(0).title);
+    assertEquals(2, merged.getPlayable().size());
+    assertEquals("", merged.copy().tracks.get(0).streamUrl);
+  }
+
+  @Test(expected = org.json.JSONException.class)
+  public void otherPage() throws Exception {
+    BandcampParser.parseRelease("<html></html>");
+  }
+
+  @Test
+  public void scrobbleRule() {
+    final Listen listen = new Listen();
+    listen.artist = "A";
+    listen.title = "T";
+    assertEquals(240, listen.getNeededSeconds());
+    listen.duration = 30;
+    assertEquals(-1, listen.getNeededSeconds());
+    listen.duration = 101;
+    assertEquals(51, listen.getNeededSeconds());
+    listen.duration = 3600;
+    assertEquals(240, listen.getNeededSeconds());
+  }
+
+  @Test
+  public void listenBrainz() throws Exception {
+    final Listen listen = new Listen();
+    listen.artist = "A";
+    listen.title = "T";
+    listen.album = "L";
+    listen.albumArtist = "A";
+    listen.duration = 100;
+    listen.startedAt = 1_800_000_000L;
+    listen.tags.add("ambient");
+    final JSONObject payload = Listen.fromJson(listen.toJson()).toListenBrainz(false, "app", "1").getJSONArray("payload").getJSONObject(0);
+    assertEquals(1_800_000_000L, payload.getLong("listened_at"));
+    final JSONObject metadata = payload.getJSONObject("track_metadata");
+    assertEquals("L", metadata.getString("release_name"));
+    assertEquals(100_000, metadata.getJSONObject("additional_info").getInt("duration_ms"));
+    assertFalse(listen.toListenBrainz(true, "app", "1").getJSONArray("payload").getJSONObject(0).has("listened_at"));
+  }
+
+  @Test
+  public void tagsAndSearch() throws Exception {
+    assertEquals("r-b-soul", Tag.fromText(" R&B/Soul ").slug);
+    assertEquals("drum-bass", Tag.fromText("drum & bass").slug);
+    assertEquals("québec", Tag.fromText("Québec").slug);
+    assertNull(Tag.fromText(" & "));
+    assertArrayEquals(new String[]{"A-B", "C"}, Tagger.split("A-B — C"));
+    final SearchQuery query = new SearchQuery();
+    query.tags.add(Tag.fromText("ambient"));
+    query.tags.add(Tag.fromText("Black Metal"));
+    final SearchQuery copy = SearchQuery.fromJson(query.with(SearchQuery.SORT_RANDOM).toJson());
+    assertEquals("ambient + black metal", copy.getLabel());
+    final JSONObject request = new JSONObject(copy.toRequest(""));
+    assertEquals("black-metal", request.getJSONArray("tag_norm_names").getString(1));
+    assertEquals("*", request.getString("cursor"));
+    assertEquals("rand", request.getString("slice"));
+    final SearchPage page = BandcampParser.parseSearch("{\"result_count\":3,\"cursor\":\"abc\",\"results\":[" +
+      "{\"result_type\":\"a\",\"item_id\":1,\"item_url\":\"https://x.bandcamp.com/album/y?from=discover_page\",\"title\":\"Y\"," +
+      "\"album_artist\":null,\"band_name\":\"X\",\"primary_image\":{\"image_id\":5},\"featured_track\":{\"stream_url\":\"https://s\"}}," +
+      "{\"result_type\":\"a\",\"item_url\":\"https://x.bandcamp.com/album/z\",\"title\":\"Z\",\"band_name\":\"X\",\"featured_track\":null}," +
+      "{\"result_type\":\"s\",\"item_url\":\"https://x.bandcamp.com/merch/shirt\"}]}");
+    assertEquals(2, page.results.size());
+    assertEquals("X", page.results.get(0).artist);
+    assertEquals("https://x.bandcamp.com/album/y", page.results.get(0).url);
+    assertTrue(page.results.get(0).isPlayable);
+    assertFalse(page.results.get(1).isPlayable);
+  }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last.fm and ListenBrainz accounts stay on the phone -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude
+            domain="sharedpref"
+            path="accounts.xml" />
+    </cloud-backup>
+</data-extraction-rules>

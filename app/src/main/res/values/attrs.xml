@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="appAccent" format="color" />
+    <!-- Neutral frame (player, bottom bar, fields) -->
+    <attr name="barColor" format="color" />
+    <attr name="barButtonColor" format="color" />
+    <attr name="barForeground" format="color" />
+</resources>

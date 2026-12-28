@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFF</color>
+    <color name="accent">#B83A0E</color>
+    <!-- Accent on the window background -->
+    <color name="accent_text">#B83A0E</color>
+    <color name="window">#FAFAFA</color>
+    <color name="bar">#ECECEC</color>
+    <color name="bar_button">#DCDCDC</color>
+    <color name="text">#212121</color>
+</resources>

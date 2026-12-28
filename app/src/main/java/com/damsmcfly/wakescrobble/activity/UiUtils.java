@@ -1,0 +1,55 @@
+// Copyright (c) 2026 damsmcfly. MIT License, see LICENSE.
+
+package com.damsmcfly.wakescrobble.activity;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.TypedArray;
+import android.net.Uri;
+import android.util.Log;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+final class UiUtils {
+  private static final String LOG_TAG = UiUtils.class.getSimpleName();
+
+  private UiUtils() {
+  }
+
+  static int getThemeAttributeColor(@NonNull Context context, int attribute) {
+    final TypedArray typedArray = context.obtainStyledAttributes(new int[]{attribute});
+    try {
+      return typedArray.getColor(0, 0);
+    } finally {
+      typedArray.recycle();
+    }
+  }
+
+  // Android draws apps behind its bars: keep content clear of them, and of the keyboard
+  static void applyInsets(@NonNull View view) {
+    final int left = view.getPaddingLeft();
+    final int top = view.getPaddingTop();
+    final int right = view.getPaddingRight();
+    final int bottom = view.getPaddingBottom();
+    ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+      final Insets insets = windowInsets.getInsets(
+        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+      v.setPadding(left + insets.left, top + insets.top, right + insets.right, bottom + insets.bottom);
+      return WindowInsetsCompat.CONSUMED;
+    });
+  }
+
+  static void openWeb(@NonNull Activity activity, @NonNull String url) {
+    try {
+      activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+    } catch (ActivityNotFoundException exception) {
+      Log.e(LOG_TAG, "No browser", exception);
+    }
+  }
+}
