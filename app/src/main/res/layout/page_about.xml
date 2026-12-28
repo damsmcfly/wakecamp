@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/about_version_text_view"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:alpha="0.7"
+            android:textColor="@color/text"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/about_update_button"
+            style="@style/FormButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/update_check" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/about_text"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/about_copyright"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/about_website_button"
+            style="@style/OutlineButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_website" />
+
+        <Button
+            android:id="@+id/about_source_button"
+            style="@style/OutlineButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_source" />
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/heading_origins" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_origins"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/about_radioupnp_button"
+            style="@style/OutlineButton"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_radioupnp" />
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/heading_license" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/about_license"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+</ScrollView>

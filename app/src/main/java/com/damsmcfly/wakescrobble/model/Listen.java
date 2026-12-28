@@ -25,6 +25,9 @@ public final class Listen {
   public int number;
   public int duration;
   public String url = "";
+  // For the history only
+  public String releaseUrl = "";
+  public String artworkUrl = "";
   public final List<String> tags = new ArrayList<>();
   // When it started, in seconds
   public long startedAt;
@@ -41,6 +44,8 @@ public final class Listen {
     listen.number = track.number;
     listen.duration = track.duration;
     listen.url = track.url;
+    listen.releaseUrl = release.url;
+    listen.artworkUrl = release.artworkUrl;
     listen.tags.addAll(release.tags);
     return listen;
   }
@@ -134,6 +139,8 @@ public final class Listen {
     listen.number = json.optInt("number");
     listen.duration = json.optInt("duration");
     listen.url = json.optString("url");
+    listen.releaseUrl = json.optString("releaseUrl");
+    listen.artworkUrl = json.optString("artworkUrl");
     listen.startedAt = json.optLong("startedAt");
     listen.isForLastFm = json.optBoolean("isForLastFm");
     listen.isForListenBrainz = json.optBoolean("isForListenBrainz");
@@ -153,6 +160,8 @@ public final class Listen {
       .put("number", number)
       .put("duration", duration)
       .put("url", url)
+      .put("releaseUrl", releaseUrl)
+      .put("artworkUrl", artworkUrl)
       .put("startedAt", startedAt)
       .put("isForLastFm", isForLastFm)
       .put("isForListenBrainz", isForListenBrainz)

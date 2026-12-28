@@ -53,7 +53,8 @@ class SearchPage extends Page {
   private final Button moreButton;
   private final Button randomButton;
   private final ReleaseAdapter adapter;
-  private final SearchQuery query = new SearchQuery();
+  private final View sortRadioGroup;
+  private SearchQuery query = new SearchQuery();
   private final List<SearchResult> results = new ArrayList<>();
   private String cursor = "";
   // Only the latest search and suggestions are shown
@@ -89,21 +90,22 @@ class SearchPage extends Page {
     });
     tagEditText.setOnEditorActionListener((textView, actionId, event) -> {
       if ((actionId == EditorInfo.IME_ACTION_DONE) || (actionId == EditorInfo.IME_NULL)) {
-        addTag(Tag.fromText(tagEditText.getText().toString()));
+        addText();
         return true;
       }
       return false;
     });
-    view.findViewById(R.id.add_button).setOnClickListener(v -> addTag(Tag.fromText(tagEditText.getText().toString())));
+    view.findViewById(R.id.add_button).setOnClickListener(v -> addText());
     final ViewGroup genresLayout = view.findViewById(R.id.genres_layout);
     for (final String genre : GENRES) {
       final TextView chip = newChip(genresLayout, genre);
       chip.setOnClickListener(v -> addTag(Tag.fromText(genre)));
     }
     // Order
-    final RadioGroup sortRadioGroup = view.findViewById(R.id.sort_radio_group);
-    sortRadioGroup.check(R.id.sort_top_radio_button);
-    sortRadioGroup.setOnCheckedChangeListener((group, checkedId) -> {
+    final RadioGroup radioGroup = view.findViewById(R.id.sort_radio_group);
+    sortRadioGroup = radioGroup;
+    radioGroup.check(R.id.sort_top_radio_button);
+    radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
       query.sort = (checkedId == R.id.sort_new_radio_button) ? SearchQuery.SORT_NEW :
         (checkedId == R.id.sort_random_radio_button) ? SearchQuery.SORT_RANDOM : SearchQuery.SORT_TOP;
       search();
@@ -118,10 +120,11 @@ class SearchPage extends Page {
       final AlarmSettings settings = new AlarmSettings(activity);
       settings.setQuery(query, results);
       settings.setSource(AlarmSettings.SOURCE_SEARCH);
-      activity.tell(activity.getString(R.string.search_random_set, query.getLabel()));
+      activity.tell(activity.getString(
+        query.url.isEmpty() ? R.string.search_random_set : R.string.search_random_page_set, query.getLabel()));
     });
     // Back to the search used by the alarm
-    query.tags.addAll(new AlarmSettings(activity).getQuery().tags);
+    query = new AlarmSettings(activity).getQuery().with(SearchQuery.SORT_TOP);
     showTags();
   }
 
@@ -156,14 +159,46 @@ class SearchPage extends Page {
   private void addTag(Tag tag) {
     tagEditText.setText("");
     if ((tag != null) && !query.tags.contains(tag)) {
+      // Tags or page, not both
+      query.url = "";
       query.tags.add(tag);
       showTags();
       search();
     }
   }
 
+  // Tag, or link to a Bandcamp page
+  private void addText() {
+    final String text = tagEditText.getText().toString().trim();
+    if (!SearchQuery.isLink(text)) {
+      addTag(Tag.fromText(text));
+      return;
+    }
+    final SearchQuery linkQuery = SearchQuery.fromLink(text);
+    if (linkQuery == null) {
+      activity.tell(activity.getString(R.string.link_not_supported));
+      return;
+    }
+    tagEditText.setText("");
+    query = linkQuery.with(query.sort);
+    showTags();
+    search();
+  }
+
   private void showTags() {
     tagsLayout.removeAllViews();
+    sortRadioGroup.setVisibility(query.url.isEmpty() ? View.VISIBLE : View.GONE);
+    if (!query.url.isEmpty()) {
+      final TextView chip = newChip(tagsLayout, query.getLabel() + "  ×");
+      chip.setContentDescription(activity.getString(R.string.remove_tag, query.getLabel()));
+      chip.setBackgroundResource(R.drawable.page_button_background);
+      chip.setTextColor(activity.getColor(R.color.white));
+      chip.setOnClickListener(v -> {
+        query.url = "";
+        showTags();
+        search();
+      });
+    }
     for (final Tag tag : query.tags) {
       final TextView chip = newChip(tagsLayout, tag.name + "  ×");
       chip.setContentDescription(activity.getString(R.string.remove_tag, tag.name));
@@ -175,7 +210,7 @@ class SearchPage extends Page {
         search();
       });
     }
-    tagsScrollView.setVisibility(query.tags.isEmpty() ? View.GONE : View.VISIBLE);
+    tagsScrollView.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
   }
 
   @NonNull
@@ -188,7 +223,7 @@ class SearchPage extends Page {
 
   private void suggest(@NonNull TagAdapter tagAdapter, @NonNull String text) {
     final int id = ++suggestionId;
-    if (text.length() < 2) {
+    if ((text.length() < 2) || SearchQuery.isLink(text)) {
       return;
     }
     handler.postDelayed(() -> {
@@ -220,7 +255,7 @@ class SearchPage extends Page {
     showResults();
     moreButton.setVisibility(View.GONE);
     randomButton.setVisibility(View.GONE);
-    if (query.tags.isEmpty()) {
+    if (query.isEmpty()) {
       searchId++;
       statusTextView.setText(R.string.search_help);
     } else {
@@ -246,7 +281,8 @@ class SearchPage extends Page {
         handler.post(() -> {
           if (id == searchId) {
             moreButton.setEnabled(true);
-            statusTextView.setText(activity.getString(R.string.search_failed, exception.getMessage()));
+            statusTextView.setText(copy.url.isEmpty() ? activity.getString(R.string.search_failed, exception.getMessage()) :
+              activity.getString(R.string.page_failed, copy.getLabel()));
           }
         });
       }

@@ -100,6 +100,19 @@ public final class Library {
     changed();
   }
 
+  // After those already here; returns how many are new
+  synchronized int addAll(@NonNull List<Release> added) {
+    int count = 0;
+    for (final Release release : added) {
+      if (indexOf(release.url) < 0) {
+        releases.add(release);
+        count++;
+      }
+    }
+    changed();
+    return count;
+  }
+
   public synchronized void setAlarm(@NonNull String url, boolean isAlarm) {
     final Release release = get(url);
     if ((release != null) && (release.isAlarm != isAlarm)) {

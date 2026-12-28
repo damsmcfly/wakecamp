@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsSection"
+            android:layout_marginTop="0dp"
+            android:text="@string/heading_theme" />
+
+        <RadioGroup
+            android:id="@+id/theme_radio_group"
+            style="@style/SegmentGroup">
+
+            <RadioButton
+                android:id="@+id/theme_system_radio_button"
+                style="@style/SegmentButton"
+                android:text="@string/theme_system" />
+
+            <RadioButton
+                android:id="@+id/theme_dark_radio_button"
+                style="@style/SegmentButton"
+                android:text="@string/theme_dark" />
+
+            <RadioButton
+                android:id="@+id/theme_light_radio_button"
+                style="@style/SegmentButton"
+                android:text="@string/theme_light" />
+        </RadioGroup>
+
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/heading_updates" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/update_switch"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/update_automatic"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+</ScrollView>

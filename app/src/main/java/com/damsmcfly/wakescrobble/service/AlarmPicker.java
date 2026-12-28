@@ -58,7 +58,7 @@ final class AlarmPicker {
   @NonNull
   private static List<String> search(@NonNull AlarmSettings settings) {
     final SearchQuery query = settings.getQuery();
-    if (query.tags.isEmpty()) {
+    if (query.isEmpty()) {
       return Collections.emptyList();
     }
     final List<String> urls = new ArrayList<>();

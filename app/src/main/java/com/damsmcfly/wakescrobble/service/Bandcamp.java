@@ -25,8 +25,12 @@ public final class Bandcamp {
   private Bandcamp() {
   }
 
+  // By tags, or releases of a page
   @NonNull
   public static SearchPage search(@NonNull SearchQuery query, @NonNull String cursor) throws IOException, JSONException {
+    if (!query.url.isEmpty()) {
+      return BandcampParser.parsePage(Http.get(query.url, null), query.url);
+    }
     return BandcampParser.parseSearch(Http.postJson(API_URL + "discover/1/discover_web", query.toRequest(cursor), null));
   }
 

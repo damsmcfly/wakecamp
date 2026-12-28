@@ -10,8 +10,8 @@ android {
         applicationId = 'com.damsmcfly.wakescrobble'
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = '0.1.1'
+        versionCode = 3
+        versionName = '0.2.0'
     }
 
     // Release key: given by the build machine (GitHub secrets), never stored in the repository
@@ -61,6 +61,8 @@ dependencies {
     implementation 'androidx.activity:activity:1.13.0'
     implementation "androidx.media3:media3-exoplayer:$media3"
     implementation "androidx.media3:media3-session:$media3"
+    // Speaker discovery
+    implementation 'com.github.watea:androidssdpclient:2.0.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }

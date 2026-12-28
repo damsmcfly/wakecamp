@@ -207,4 +207,59 @@ public class ModelTest {
   public void unknownSearchNames() throws Exception {
     BandcampParser.parseSearch("{\"results\":[{\"address\":\"https://x.bandcamp.com/album/y\"}]}");
   }
+
+  @Test
+  public void links() throws Exception {
+    assertTrue(SearchQuery.isLink("https://label.bandcamp.com"));
+    assertTrue(SearchQuery.isLink("label.bandcamp.com/music"));
+    assertTrue(SearchQuery.isLink(" https://music.example.org "));
+    assertTrue(SearchQuery.isLink("example.org/album/x"));
+    assertFalse(SearchQuery.isLink("ambient"));
+    assertFalse(SearchQuery.isLink("lo.fi"));
+    assertFalse(SearchQuery.isLink("d.i.y."));
+    assertFalse(SearchQuery.isLink("hip-hop/rap"));
+    assertEquals("https://label.bandcamp.com/music", SearchQuery.fromLink("http://Label.bandcamp.com/merch/?from=x").url);
+    assertEquals("https://a.bandcamp.com/album/y", SearchQuery.fromLink("a.bandcamp.com/album/y?from=discover_page#z").url);
+    assertEquals("label.bandcamp.com", SearchQuery.fromLink("label.bandcamp.com").getLabel());
+    final SearchQuery discover = SearchQuery.fromLink("https://bandcamp.com/discover/ambient+field-recordings?s=new");
+    assertEquals("ambient + field recordings", discover.getLabel());
+    assertEquals("field-recordings", discover.tags.get(1).slug);
+    assertNull(SearchQuery.fromLink("https://bandcamp.com/somefan"));
+    assertEquals("https://a.bandcamp.com/album/y",
+      SearchQuery.fromJson(SearchQuery.fromLink("a.bandcamp.com/album/y").with(SearchQuery.SORT_NEW).toJson()).url);
+  }
+
+  @Test
+  public void labelPage() throws Exception {
+    final SearchPage page = BandcampParser.parsePage(
+      "<p id=\"band-name-location\"><span class=\"title\">Hoot &amp; Co</span></p><ol id=\"music-grid\" data-client-items=\"" +
+        "[{&quot;type&quot;:&quot;album&quot;,&quot;id&quot;:3,&quot;page_url&quot;:&quot;/album/three&quot;,&quot;title&quot;:&quot;Three&quot;," +
+        "&quot;artist&quot;:null,&quot;art_id&quot;:33},{&quot;type&quot;:&quot;album&quot;,&quot;page_url&quot;:&quot;/album/one&quot;,&quot;title&quot;:&quot;One&quot;}]\">" +
+        "<li data-item-id=\"album-1\" class=\"music-grid-item square first-four\"><a href=\"/album/one\"><div class=\"art\">" +
+        "<img src=\"https://f4.bcbits.com/img/a0000000011_2.jpg\" alt=\"\"/></div><p class=\"title\">\n One &#39;n&#39; Only " +
+        "<br><span class=\"artist-override\">\nZoë\n</span></p></a></li>" +
+        "<li class=\"music-grid-item\"><a href=\"https://other.bandcamp.com/track/two?label=1&amp;tab=music\"><img class=\"lazy\" src=\"/img/0.gif\" " +
+        "data-original=\"https://f4.bcbits.com/img/a0000000022_2.jpg\"><p class=\"title\">Two</p></a></li>" +
+        "<li class=\"music-grid-item\"><a href=\"/merch/shirt\"><p class=\"title\">Shirt</p></a></li></ol>",
+      "https://label.example/music");
+    assertEquals(3, page.results.size());
+    assertEquals("https://label.example/album/one", page.results.get(0).url);
+    assertEquals("One 'n' Only", page.results.get(0).title);
+    assertEquals("Zoë", page.results.get(0).artist);
+    assertEquals("https://f4.bcbits.com/img/a0000000011_10.jpg", page.results.get(0).artworkUrl);
+    assertEquals("https://other.bandcamp.com/track/two", page.results.get(1).url);
+    assertEquals("Hoot & Co", page.results.get(1).artist);
+    assertEquals("https://f4.bcbits.com/img/a0000000022_10.jpg", page.results.get(1).artworkUrl);
+    assertEquals("Three", page.results.get(2).title);
+    assertEquals("Hoot & Co", page.results.get(2).artist);
+  }
+
+  @Test
+  public void pageWithOneRelease() throws Exception {
+    final SearchPage page = BandcampParser.parsePage(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "Rain", 100, true)), "https://solo.example/music");
+    assertEquals(1, page.results.size());
+    assertEquals("Suite", page.results.get(0).title);
+    assertTrue(page.results.get(0).isPlayable);
+  }
 }

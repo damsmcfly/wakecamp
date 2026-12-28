@@ -8,25 +8,77 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-// Releases having all the given tags, as on bandcamp.com/discover
+// Releases having all the given tags, as on bandcamp.com/discover, or those of one page
 public final class SearchQuery {
   public static final String SORT_TOP = "top";
   public static final String SORT_NEW = "new";
   public static final String SORT_RANDOM = "rand";
   private static final int PAGE_SIZE = 40;
+  private static final Pattern LINK = Pattern.compile(
+    "(?i)(https?://)?((?:[\\w-]+\\.)+[a-z]{2,})(?::\\d+)?(/[^\\s?#]*)?([?#]\\S*)?");
   public final List<Tag> tags = new ArrayList<>();
   public String sort = SORT_TOP;
+  // Artist, label or release page; empty when searching by tags
+  public String url = "";
+
+  // Is it a link rather than a tag? Artists may have a domain of their own.
+  public static boolean isLink(String text) {
+    final Matcher matcher = LINK.matcher(text.trim());
+    return matcher.matches() && ((matcher.group(1) != null) || matcher.group(2).toLowerCase().endsWith("bandcamp.com") ||
+      isRelease(matcher.group(3)));
+  }
+
+  // Null if there is nothing to list there (e.g. page of a fan)
+  public static SearchQuery fromLink(String text) {
+    final Matcher matcher = LINK.matcher(text.trim());
+    if (!matcher.matches()) {
+      return null;
+    }
+    final String host = matcher.group(2).toLowerCase();
+    final String path = (matcher.group(3) == null) ? "" : matcher.group(3).replaceAll("/+$", "");
+    final SearchQuery query = new SearchQuery();
+    if (host.equals("bandcamp.com") || host.equals("www.bandcamp.com")) {
+      // bandcamp.com/discover/ambient+drone, bandcamp.com/tag/ambient
+      final Matcher tagMatcher = Pattern.compile("^/(?:discover|tag)/([^/]+)").matcher(path);
+      if (!tagMatcher.find()) {
+        return null;
+      }
+      for (final String slug : tagMatcher.group(1).split("\\+")) {
+        final Tag tag = Tag.fromText(slug.replace('-', ' '));
+        if (tag != null) {
+          query.tags.add(new Tag(tag.name, slug));
+        }
+      }
+      return query.tags.isEmpty() ? null : query;
+    }
+    query.url = "https://" + host + (isRelease(path) ? path : "/music");
+    return query;
+  }
+
+  private static boolean isRelease(String path) {
+    return (path != null) && path.matches("/(album|track)/[^/]+");
+  }
+
+  public boolean isEmpty() {
+    return tags.isEmpty() && url.isEmpty();
+  }
 
   public SearchQuery with(String newSort) {
     final SearchQuery query = new SearchQuery();
     query.tags.addAll(tags);
+    query.url = url;
     query.sort = newSort;
     return query;
   }
 
-  // "ambient + drone + france"
+  // "ambient + drone + france", or "label.bandcamp.com"
   public String getLabel() {
+    if (!url.isEmpty()) {
+      return url.replaceFirst("^https://", "").replaceFirst("/music$", "");
+    }
     final StringBuilder label = new StringBuilder();
     for (final Tag tag : tags) {
       label.append((label.length() == 0) ? "" : " + ").append(tag.name);
@@ -39,6 +91,7 @@ public final class SearchQuery {
     try {
       final JSONObject object = new JSONObject(json);
       query.sort = object.optString("sort", SORT_TOP);
+      query.url = object.optString("url");
       final JSONArray tags = object.optJSONArray("tags");
       for (int i = 0; (tags != null) && (i < tags.length()); i++) {
         query.tags.add(Tag.fromJson(tags.optJSONObject(i)));
@@ -54,7 +107,7 @@ public final class SearchQuery {
     for (final Tag tag : tags) {
       array.put(tag.toJson());
     }
-    return new JSONObject().put("sort", sort).put("tags", array).toString();
+    return new JSONObject().put("sort", sort).put("url", url).put("tags", array).toString();
   }
 
   // Body of the search request; first page if cursor is empty

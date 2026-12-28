@@ -37,10 +37,12 @@ import com.damsmcfly.wakescrobble.activity.MainActivity;
 import com.damsmcfly.wakescrobble.model.Listen;
 import com.damsmcfly.wakescrobble.model.Release;
 import com.damsmcfly.wakescrobble.model.Track;
+import com.damsmcfly.wakescrobble.upnp.Device;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.SettableFuture;
 
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -63,6 +65,13 @@ public class PlayerService extends MediaSessionService {
   static final String EXTRA_SAME_RELEASE = "same_release";
   static final String COMMAND_PAUSE = "com.damsmcfly.wakescrobble.PAUSE";
   static final String COMMAND_STOP = "com.damsmcfly.wakescrobble.STOP";
+  // Pauses in EXTRA_MINUTES, 0 to cancel
+  public static final String COMMAND_SLEEP = "com.damsmcfly.wakescrobble.SLEEP";
+  public static final String EXTRA_MINUTES = "minutes";
+  // Session extra: when it pauses, 0 if it doesn't
+  public static final String EXTRA_SLEEP_TIME = "sleep_time";
+  // Sent to the app: the speaker doesn't play
+  public static final String EVENT_SPEAKER_FAILED = "com.damsmcfly.wakescrobble.SPEAKER_FAILED";
   private static final String LOG_TAG = PlayerService.class.getSimpleName();
   private static final String CHANNEL_ID = "player";
   private static final int NOTIFICATION_ID = 9;
@@ -81,7 +90,15 @@ public class PlayerService extends MediaSessionService {
   // Addresses of the releases to play next
   private final Deque<String> queue = new ArrayDeque<>();
   private final Map<String, Long> refreshTimes = new HashMap<>();
-  private ExoPlayer player;
+  private ExoPlayer phonePlayer;
+  // On the phone, or on a speaker
+  private Player player;
+  private Speakers speakers;
+  private final Runnable speakersListener = this::onSpeakerChange;
+  private final Runnable sleepRunnable = () -> {
+    setSleep(0);
+    player.pause();
+  };
   private MediaSession session;
   private Scrobbler scrobbler;
   private AudioManager audioManager;
@@ -98,7 +115,7 @@ public class PlayerService extends MediaSessionService {
     public void run() {
       final float progress = Math.min(1f, (System.currentTimeMillis() - fadeStart) / (float) fadeMs);
       // Squared: gentle start, as loudness is perceived
-      player.setVolume(progress * progress);
+      phonePlayer.setVolume(progress * progress);
       if (progress < 1f) {
         handler.postDelayed(this, FADE_STEP_MS);
       } else {
@@ -168,6 +185,7 @@ public class PlayerService extends MediaSessionService {
           .add(new SessionCommand(COMMAND_ALARM, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_PAUSE, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_STOP, Bundle.EMPTY))
+          .add(new SessionCommand(COMMAND_SLEEP, Bundle.EMPTY))
           .build();
       }
       return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS);
@@ -189,6 +207,9 @@ public class PlayerService extends MediaSessionService {
           break;
         case COMMAND_STOP:
           stop();
+          break;
+        case COMMAND_SLEEP:
+          setSleep(args.getInt(EXTRA_MINUTES));
           break;
         default:
           return Futures.immediateFuture(new SessionResult(SessionError.ERROR_NOT_SUPPORTED));
@@ -214,11 +235,14 @@ public class PlayerService extends MediaSessionService {
         .build())
       .setOnAudioFocusChangeListener(focusListener, handler)
       .build();
-    player = new ExoPlayer.Builder(this).build();
-    player.setAudioAttributes(MEDIA, true);
-    player.setHandleAudioBecomingNoisy(true);
-    player.setWakeMode(C.WAKE_MODE_NETWORK);
+    phonePlayer = new ExoPlayer.Builder(this).build();
+    phonePlayer.setAudioAttributes(MEDIA, true);
+    phonePlayer.setHandleAudioBecomingNoisy(true);
+    phonePlayer.setWakeMode(C.WAKE_MODE_NETWORK);
+    player = phonePlayer;
     player.addListener(playerListener);
+    speakers = Speakers.getInstance(this);
+    speakers.addListener(speakersListener);
     session = new MediaSession.Builder(this, player)
       .setCallback(sessionCallback)
       .setSessionActivity(PendingIntent.getActivity(
@@ -238,11 +262,15 @@ public class PlayerService extends MediaSessionService {
     loadId++;
     handler.removeCallbacksAndMessages(null);
     executor.shutdownNow();
+    speakers.removeListener(speakersListener);
     scrobbler.onPlaying(false);
     scrobbler.onTrack(null);
     audioManager.abandonAudioFocusRequest(focusRequest);
     session.release();
-    player.release();
+    if (player != phonePlayer) {
+      player.release();
+    }
+    phonePlayer.release();
     super.onDestroy();
   }
 
@@ -315,17 +343,98 @@ public class PlayerService extends MediaSessionService {
     // Set while stopped: focus is not handled the same way
     player.stop();
     if (isAlarm) {
+      setSleep(0);
       new AlarmSettings(this).setLastUrl(release.url);
-      player.setAudioAttributes(ALARM, false);
+      phonePlayer.setAudioAttributes(ALARM, false);
       audioManager.requestAudioFocus(focusRequest);
     } else {
       audioManager.abandonAudioFocusRequest(focusRequest);
-      player.setAudioAttributes(MEDIA, true);
+      phonePlayer.setAudioAttributes(MEDIA, true);
     }
+    choosePlayer();
     startFade();
     player.setMediaItems(toMediaItems(release));
     player.prepare();
     player.play();
+  }
+
+  // Alarms ring on the phone: a speaker may be off or out of reach
+  private void choosePlayer() {
+    final Device device = isAlarm ? null : speakers.getSelected();
+    final Device current = (player == phonePlayer) ? null : ((SpeakerPlayer) player).getDevice();
+    if (device == current) {
+      return;
+    }
+    Player newPlayer = phonePlayer;
+    if (device != null) {
+      try {
+        newPlayer = new SpeakerPlayer(this, device);
+      } catch (IOException exception) {
+        Log.e(LOG_TAG, "Speaker not available", exception);
+      }
+    }
+    if (newPlayer == player) {
+      return;
+    }
+    final Player oldPlayer = player;
+    oldPlayer.removeListener(playerListener);
+    scrobbler.onPlaying(false);
+    oldPlayer.stop();
+    oldPlayer.clearMediaItems();
+    player = newPlayer;
+    player.addListener(playerListener);
+    session.setPlayer(player);
+    if (oldPlayer != phonePlayer) {
+      oldPlayer.release();
+    }
+  }
+
+  // The music moves to the speaker, or back to the phone
+  private void onSpeakerChange() {
+    final Device current = (player == phonePlayer) ? null : ((SpeakerPlayer) player).getDevice();
+    if ((speakers.getSelected() == current) || Boolean.TRUE.equals(AlarmService.isRinging().getValue())) {
+      return;
+    }
+    final List<MediaItem> items = new ArrayList<>();
+    for (int i = 0; i < player.getMediaItemCount(); i++) {
+      items.add(player.getMediaItemAt(i));
+    }
+    final int index = player.getCurrentMediaItemIndex();
+    final long position = player.getCurrentPosition();
+    final boolean isPlaying = player.getPlayWhenReady() && (player.getPlaybackState() != Player.STATE_ENDED);
+    if (isAlarm) {
+      // Alarm the user went on listening to
+      isAlarm = false;
+      audioManager.abandonAudioFocusRequest(focusRequest);
+      startFade();
+    }
+    choosePlayer();
+    if (player == phonePlayer) {
+      phonePlayer.setAudioAttributes(MEDIA, true);
+    }
+    if (items.isEmpty()) {
+      return;
+    }
+    // Same track for the scrobbler
+    isRefreshing = true;
+    player.setMediaItems(items, index, position);
+    handler.post(() -> isRefreshing = false);
+    player.prepare();
+    if (isPlaying) {
+      player.play();
+    } else {
+      player.pause();
+    }
+  }
+
+  private void setSleep(int minutes) {
+    handler.removeCallbacks(sleepRunnable);
+    final Bundle extras = new Bundle();
+    if (minutes > 0) {
+      handler.postDelayed(sleepRunnable, minutes * 60_000L);
+      extras.putLong(EXTRA_SLEEP_TIME, System.currentTimeMillis() + minutes * 60_000L);
+    }
+    session.setSessionExtras(extras);
   }
 
   // From silence for an alarm, else full volume
@@ -333,7 +442,7 @@ public class PlayerService extends MediaSessionService {
     handler.removeCallbacks(fadeStep);
     fadeMs = isAlarm ? new AlarmSettings(this).getFadeSeconds() * 1000L : 0;
     fadeStart = 0;
-    player.setVolume((fadeMs > 0) ? 0f : 1f);
+    phonePlayer.setVolume((fadeMs > 0) ? 0f : 1f);
   }
 
   private void stop() {
@@ -395,6 +504,11 @@ public class PlayerService extends MediaSessionService {
     final long position = player.getCurrentPosition();
     final Long lastRefresh = refreshTimes.get(url);
     if ((lastRefresh != null) && (System.currentTimeMillis() - lastRefresh < REFRESH_GAP_MS)) {
+      // The next release would not play either
+      if (player != phonePlayer) {
+        session.broadcastCustomCommand(new SessionCommand(EVENT_SPEAKER_FAILED, Bundle.EMPTY), Bundle.EMPTY);
+        return;
+      }
       skipRelease(url);
       return;
     }
@@ -487,6 +601,9 @@ public class PlayerService extends MediaSessionService {
         .setAlbumTitle(release.getAlbum())
         .setAlbumArtist(release.artist)
         .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC);
+      if (track.duration > 0) {
+        metadata.setDurationMs(track.duration * 1000L);
+      }
       if (track.number > 0) {
         metadata.setTrackNumber(track.number);
       }

@@ -14,9 +14,15 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.session.MediaController;
@@ -29,27 +35,47 @@ import com.damsmcfly.wakescrobble.model.Release;
 import com.damsmcfly.wakescrobble.service.AlarmService;
 import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Bandcamp;
+import com.damsmcfly.wakescrobble.service.History;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.Library;
 import com.damsmcfly.wakescrobble.service.PlayerService;
+import com.damsmcfly.wakescrobble.service.Settings;
+import com.damsmcfly.wakescrobble.service.Speakers;
+import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Four tabs above the player: alarm, search, releases, scrobbling
+// Four tabs above the player (alarm, search, releases, speakers), and a side menu for the rest
 public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Listener {
   private static final String LOG_TAG = MainActivity.class.getSimpleName();
   private static final String KEY_TAB = "tab";
-  private static final int[] TABS = {R.id.nav_alarm, R.id.nav_search, R.id.nav_library, R.id.nav_scrobble};
+  private static final String KEY_MENU = "menu";
+  private static final String DONATION_URL =
+    "https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=daaams%40laposte.net&currency_code=EUR&item_name=wakescrobble%20beer%20fund";
+  private static final int[] TABS = {R.id.nav_alarm, R.id.nav_search, R.id.nav_library, R.id.nav_speakers};
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
   // Releases being read to be saved
   private final Set<String> saving = new HashSet<>();
-  private final Runnable libraryListener = this::showPage;
+  private final Runnable pageListener = this::showPage;
+  // By side menu item; opened over the tabs
+  private final Map<Integer, Page> menuPages = new HashMap<>();
+  private Page page;
+  private DrawerLayout drawerLayout;
+  private final OnBackPressedCallback backCallback = new OnBackPressedCallback(false) {
+    @Override
+    public void handleOnBackPressed() {
+      goBack();
+    }
+  };
   private Page[] pages;
   private int tab = 0;
   private boolean isVisible = false;
@@ -70,13 +96,77 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     }
   };
 
+  private final MediaController.Listener controllerListener = new MediaController.Listener() {
+    // Sleep timer set or over
+    @Override
+    public void onExtrasChanged(@NonNull MediaController mediaController, @NonNull Bundle extras) {
+      showPage();
+    }
+
+    @Override
+    @NonNull
+    public ListenableFuture<SessionResult> onCustomCommand(
+      @NonNull MediaController mediaController, @NonNull SessionCommand command, @NonNull Bundle args) {
+      if (command.customAction.equals(PlayerService.EVENT_SPEAKER_FAILED)) {
+        tell(getString(R.string.speaker_failed));
+      }
+      return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+    }
+  };
+
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
+    Settings.applyTheme(this);
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
-    UiUtils.applyInsets(findViewById(R.id.main));
+    drawerLayout = findViewById(R.id.drawer);
+    final View mainView = findViewById(R.id.main);
+    final NavigationView navigationView = findViewById(R.id.navigation_view);
+    final View header = navigationView.getHeaderView(0);
+    ViewCompat.setOnApplyWindowInsetsListener(drawerLayout, (view, windowInsets) -> {
+      final Insets insets = windowInsets.getInsets(
+        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+      mainView.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+      header.setPadding(0, insets.top, 0, 0);
+      return WindowInsetsCompat.CONSUMED;
+    });
     contentView = findViewById(R.id.content);
-    pages = new Page[]{new AlarmPage(this), new SearchPage(this), new LibraryPage(this), new ScrobblePage(this)};
+    pages = new Page[]{new AlarmPage(this), new SearchPage(this), new LibraryPage(this), new SpeakersPage(this)};
+    final Files files = new Files(this);
+    menuPages.put(R.id.menu_sleep, new SleepPage(this));
+    menuPages.put(R.id.menu_scrobble, new ScrobblePage(this));
+    menuPages.put(R.id.menu_history, new HistoryPage(this));
+    menuPages.put(R.id.menu_settings, new SettingsPage(this));
+    menuPages.put(R.id.menu_export, new TextPage(this, R.string.title_export, R.string.export_text, R.string.export_button, files::askExport));
+    menuPages.put(R.id.menu_import, new TextPage(this, R.string.title_import, R.string.import_text, R.string.import_button, files::askImport));
+    menuPages.put(R.id.menu_about, new AboutPage(this));
+    menuPages.put(R.id.menu_donate, new TextPage(this, R.string.title_donate, R.string.donate_text, R.string.donate_button,
+      () -> UiUtils.openWeb(this, DONATION_URL)));
+    menuPages.put(R.id.menu_report, new TextPage(this, R.string.title_report, R.string.report_text, R.string.report_button, files::report));
+    navigationView.setNavigationItemSelectedListener(item -> {
+      setPage(menuPages.get(item.getItemId()));
+      drawerLayout.closeDrawer(GravityCompat.START);
+      return false;
+    });
+    findViewById(R.id.menu_button).setOnClickListener(v -> {
+      if (isTab()) {
+        drawerLayout.openDrawer(GravityCompat.START);
+      } else {
+        goBack();
+      }
+    });
+    drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+      @Override
+      public void onDrawerOpened(@NonNull View drawerView) {
+        updateBack();
+      }
+
+      @Override
+      public void onDrawerClosed(@NonNull View drawerView) {
+        updateBack();
+      }
+    });
+    getOnBackPressedDispatcher().addCallback(this, backCallback);
     for (int i = 0; i < TABS.length; i++) {
       final int index = i;
       findViewById(TABS[i]).setOnClickListener(v -> setTab(index));
@@ -113,22 +203,38 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       }
     });
     setTab((savedInstanceState == null) ? 0 : savedInstanceState.getInt(KEY_TAB));
+    if (savedInstanceState != null) {
+      final Page menuPage = menuPages.get(savedInstanceState.getInt(KEY_MENU));
+      if (menuPage != null) {
+        setPage(menuPage);
+      }
+    } else {
+      UpdateChecker.checkIfDue(this);
+    }
   }
 
   @Override
   protected void onSaveInstanceState(@NonNull Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putInt(KEY_TAB, tab);
+    menuPages.forEach((id, menuPage) -> {
+      if (menuPage == page) {
+        outState.putInt(KEY_MENU, id);
+      }
+    });
   }
 
   @Override
   protected void onStart() {
     super.onStart();
     isVisible = true;
-    Library.getInstance(this).addListener(libraryListener);
+    Library.getInstance(this).addListener(pageListener);
+    History.getInstance(this).addListener(pageListener);
+    Speakers.getInstance(this).addListener(pageListener);
+    Speakers.getInstance(this).start();
     showPage();
     final ListenableFuture<MediaController> future =
-      new MediaController.Builder(this, new SessionToken(this, new ComponentName(this, PlayerService.class))).buildAsync();
+      new MediaController.Builder(this, new SessionToken(this, new ComponentName(this, PlayerService.class))).setListener(controllerListener).buildAsync();
     controllerFuture = future;
     future.addListener(() -> {
       if (future != controllerFuture) {
@@ -138,6 +244,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         controller = future.get();
         controller.addListener(playerListener);
         showPlayer();
+        showPage();
       } catch (Exception exception) {
         Log.e(LOG_TAG, "Player not available", exception);
       }
@@ -148,7 +255,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   protected void onStop() {
     super.onStop();
     isVisible = false;
-    Library.getInstance(this).removeListener(libraryListener);
+    Library.getInstance(this).removeListener(pageListener);
+    History.getInstance(this).removeListener(pageListener);
+    Speakers.getInstance(this).removeListener(pageListener);
+    Speakers.getInstance(this).stop();
     if (controller != null) {
       controller.removeListener(playerListener);
       controller = null;
@@ -163,6 +273,17 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   protected void onDestroy() {
     super.onDestroy();
     executor.shutdown();
+  }
+
+  // Null while connecting
+  @Nullable
+  MediaController getController() {
+    return controller;
+  }
+
+  // Shown again with the imported settings
+  void resetPages() {
+    recreate();
   }
 
   boolean isVisible() {
@@ -247,21 +368,51 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   private void setTab(int newTab) {
     tab = newTab;
-    contentView.removeAllViews();
-    contentView.addView(pages[tab].view);
-    ((TextView) findViewById(R.id.title)).setText(pages[tab].title);
-    for (int i = 0; i < TABS.length; i++) {
-      findViewById(TABS[i]).setSelected(i == tab);
+    setPage(pages[tab]);
+  }
+
+  private boolean isTab() {
+    return page == pages[tab];
+  }
+
+  private void setPage(@Nullable Page newPage) {
+    if (newPage == null) {
+      return;
     }
+    page = newPage;
+    contentView.removeAllViews();
+    contentView.addView(page.view);
+    ((TextView) findViewById(R.id.title)).setText(page.title);
+    final ImageButton menuButton = findViewById(R.id.menu_button);
+    menuButton.setImageResource(isTab() ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
+    menuButton.setContentDescription(getString(isTab() ? R.string.menu : R.string.back));
+    for (int i = 0; i < TABS.length; i++) {
+      findViewById(TABS[i]).setSelected(isTab() && (i == tab));
+    }
+    updateBack();
+    page.onOpen();
     showPage();
   }
 
   private void showPage() {
-    pages[tab].onShow();
+    page.onShow();
+  }
+
+  // Side menu first, then its page
+  private void goBack() {
+    if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+      drawerLayout.closeDrawer(GravityCompat.START);
+    } else {
+      setTab(tab);
+    }
+  }
+
+  private void updateBack() {
+    backCallback.setEnabled(!isTab() || drawerLayout.isDrawerOpen(GravityCompat.START));
   }
 
   @NonNull
-  private Snackbar newSnackbar(@NonNull String message, int duration) {
+  Snackbar newSnackbar(@NonNull String message, int duration) {
     return Snackbar.make(findViewById(R.id.snackbar), message, duration).setTextMaxLines(5);
   }
 

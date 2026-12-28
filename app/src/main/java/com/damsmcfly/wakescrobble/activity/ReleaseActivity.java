@@ -26,6 +26,7 @@ import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Bandcamp;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.Library;
+import com.damsmcfly.wakescrobble.service.Settings;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public class ReleaseActivity extends AppCompatActivity {
 
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
+    Settings.applyTheme(this);
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_release);
     UiUtils.applyInsets(findViewById(R.id.release));

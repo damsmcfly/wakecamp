@@ -69,6 +69,14 @@
             android:textColor="@color/text"
             android:textSize="15sp" />
 
+        <!-- One line per release -->
+        <LinearLayout
+            android:id="@+id/alarm_releases_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="6dp"
+            android:orientation="vertical" />
+
         <RadioGroup
             android:id="@+id/order_radio_group"
             style="@style/SegmentGroup">
@@ -114,47 +122,71 @@
             style="@style/SettingsHint"
             android:text="@string/days_hint" />
 
-        <TextView
-            style="@style/SettingsSection"
-            android:text="@string/heading_snooze" />
+        <!-- Snooze and fade-in, side by side (labels set in code) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-        <RadioGroup
-            android:id="@+id/snooze_radio_group"
-            style="@style/SegmentGroup">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <RadioButton
-                android:id="@+id/snooze_5_radio_button"
-                style="@style/SegmentButton" />
+                <TextView
+                    style="@style/SettingsSection"
+                    android:text="@string/heading_snooze" />
 
-            <RadioButton
-                android:id="@+id/snooze_10_radio_button"
-                style="@style/SegmentButton" />
+                <RadioGroup
+                    android:id="@+id/snooze_radio_group"
+                    style="@style/SegmentGroup">
 
-            <RadioButton
-                android:id="@+id/snooze_15_radio_button"
-                style="@style/SegmentButton" />
-        </RadioGroup>
+                    <RadioButton
+                        android:id="@+id/snooze_5_radio_button"
+                        style="@style/SegmentButton" />
 
-        <TextView
-            style="@style/SettingsSection"
-            android:text="@string/heading_fade" />
+                    <RadioButton
+                        android:id="@+id/snooze_10_radio_button"
+                        style="@style/SegmentButton" />
 
-        <RadioGroup
-            android:id="@+id/fade_radio_group"
-            style="@style/SegmentGroup">
+                    <RadioButton
+                        android:id="@+id/snooze_15_radio_button"
+                        style="@style/SegmentButton" />
+                </RadioGroup>
+            </LinearLayout>
 
-            <RadioButton
-                android:id="@+id/fade_off_radio_button"
-                style="@style/SegmentButton" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <RadioButton
-                android:id="@+id/fade_30_radio_button"
-                style="@style/SegmentButton" />
+                <TextView
+                    style="@style/SettingsSection"
+                    android:text="@string/heading_fade" />
 
-            <RadioButton
-                android:id="@+id/fade_60_radio_button"
-                style="@style/SegmentButton" />
-        </RadioGroup>
+                <RadioGroup
+                    android:id="@+id/fade_radio_group"
+                    style="@style/SegmentGroup">
+
+                    <RadioButton
+                        android:id="@+id/fade_off_radio_button"
+                        style="@style/SegmentButton" />
+
+                    <RadioButton
+                        android:id="@+id/fade_30_radio_button"
+                        style="@style/SegmentButton" />
+
+                    <RadioButton
+                        android:id="@+id/fade_60_radio_button"
+                        style="@style/SegmentButton" />
+                </RadioGroup>
+            </LinearLayout>
+        </LinearLayout>
 
         <Button
             android:id="@+id/try_button"

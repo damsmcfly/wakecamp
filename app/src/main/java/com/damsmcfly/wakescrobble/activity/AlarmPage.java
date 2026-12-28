@@ -44,7 +44,6 @@ class AlarmPage extends Page {
   private static final int[] SNOOZE_BUTTONS = {R.id.snooze_5_radio_button, R.id.snooze_10_radio_button, R.id.snooze_15_radio_button};
   private static final int[] FADE_SECONDS = {0, 30, 60};
   private static final int[] FADE_BUTTONS = {R.id.fade_off_radio_button, R.id.fade_30_radio_button, R.id.fade_60_radio_button};
-  private static final int MAX_NAMES = 3;
   private static final long REFRESH_MS = 30_000;
   private final Handler handler = new Handler(Looper.getMainLooper());
   @NonNull
@@ -54,6 +53,7 @@ class AlarmPage extends Page {
   private final TextView timeTextView;
   private final TextView nextTextView;
   private final TextView musicTextView;
+  private final ViewGroup releasesLayout;
   private final RadioGroup sourceRadioGroup;
   private final RadioGroup orderRadioGroup;
   private final SwitchCompat onSwitch;
@@ -74,6 +74,7 @@ class AlarmPage extends Page {
     timeTextView = view.findViewById(R.id.alarm_time_text_view);
     nextTextView = view.findViewById(R.id.next_alarm_text_view);
     musicTextView = view.findViewById(R.id.alarm_music_text_view);
+    releasesLayout = view.findViewById(R.id.alarm_releases_layout);
     sourceRadioGroup = view.findViewById(R.id.source_radio_group);
     orderRadioGroup = view.findViewById(R.id.order_radio_group);
     onSwitch = view.findViewById(R.id.alarm_on_switch);
@@ -179,26 +180,29 @@ class AlarmPage extends Page {
     if (isSearch) {
       final String label = settings.getQuery().getLabel();
       musicTextView.setText(label.isEmpty() ?
-        activity.getString(R.string.alarm_no_search) : activity.getString(R.string.alarm_random_from, label));
+        activity.getString(R.string.alarm_no_search) : activity.getString(settings.getQuery().url.isEmpty() ? R.string.alarm_random_from : R.string.alarm_random_page, label));
     } else if (alarms.isEmpty()) {
       musicTextView.setText(R.string.alarm_no_release);
-    } else {
-      final StringBuilder names = new StringBuilder();
-      for (int i = 0; i < Math.min(MAX_NAMES, alarms.size()); i++) {
-        names.append((i == 0) ? "" : "\n").append(alarms.get(i).artist).append(" – ").append(alarms.get(i).title);
+    }
+    // One line per release, tapped to open it
+    releasesLayout.removeAllViews();
+    final boolean isList = !isSearch && !alarms.isEmpty();
+    musicTextView.setVisibility(isList ? View.GONE : View.VISIBLE);
+    releasesLayout.setVisibility(isList ? View.VISIBLE : View.GONE);
+    if (isList) {
+      for (final Release release : alarms) {
+        final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, releasesLayout, false);
+        line.setText(activity.getString(R.string.artist_title, release.artist, release.title));
+        line.setOnClickListener(v -> activity.onOpen(release.url));
+        releasesLayout.addView(line);
       }
-      final int more = alarms.size() - MAX_NAMES;
-      if (more > 0) {
-        names.append("\n").append(activity.getResources().getQuantityString(R.plurals.and_more, more, more));
-      }
-      musicTextView.setText(names);
     }
   }
 
   // Tells the user if there is none
   private boolean hasMusic() {
     final boolean isSearch = (settings.getSource() == AlarmSettings.SOURCE_SEARCH);
-    if (isSearch ? settings.getQuery().tags.isEmpty() : Library.getInstance(activity).getAlarms().isEmpty()) {
+    if (isSearch ? settings.getQuery().isEmpty() : Library.getInstance(activity).getAlarms().isEmpty()) {
       activity.tell(activity.getString(isSearch ? R.string.alarm_no_search : R.string.alarm_no_release));
       return false;
     }

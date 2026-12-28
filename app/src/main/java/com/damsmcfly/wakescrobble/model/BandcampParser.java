@@ -24,6 +24,13 @@ public final class BandcampParser {
   private static final Pattern LINKED_DATA = Pattern.compile(
     "<script[^>]*type=\"application/ld\\+json\"[^>]*>(.*?)</script>", Pattern.DOTALL);
   private static final Pattern ENTITY = Pattern.compile("&(#[xX]?[0-9a-fA-F]+|quot|amp|apos|lt|gt|nbsp);");
+  // Artist or label page
+  private static final Pattern BAND_NAME = Pattern.compile("id=\"band-name-location\".*?class=\"title\"[^>]*>(.*?)</", Pattern.DOTALL);
+  private static final Pattern LINK = Pattern.compile("<a[^>]*\\shref=\"([^\"]+)\"");
+  private static final Pattern GRID_TITLE = Pattern.compile("<p[^>]*class=\"title\"[^>]*>(.*?)</p>", Pattern.DOTALL);
+  private static final Pattern GRID_ARTIST = Pattern.compile("<span[^>]*class=\"artist-override\"[^>]*>(.*?)</span>", Pattern.DOTALL);
+  private static final Pattern GRID_IMAGE = Pattern.compile("(?:src|data-original)=\"(https://[^\"]+/img/a\\d+_\\d+\\.\\w+)\"");
+  private static final Pattern CLIENT_ITEMS = Pattern.compile("data-client-items=\"([^\"]*)\"");
   private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
   private BandcampParser() {
@@ -85,6 +92,85 @@ public final class BandcampParser {
       }
     }
     return tags;
+  }
+
+  // Releases of an artist or label, or the only one: Bandcamp then shows it directly.
+  // The first ones are in the page, the others in an attribute.
+  public static SearchPage parsePage(String html, String pageUrl) throws JSONException {
+    final SearchPage page = new SearchPage();
+    final Matcher bandMatcher = BAND_NAME.matcher(html);
+    final String band = bandMatcher.find() ? toText(bandMatcher.group(1)) : "";
+    for (final String part : html.split("<li(?=\\s)")) {
+      if (!part.substring(0, Math.max(0, part.indexOf('>'))).contains("music-grid-item")) {
+        continue;
+      }
+      final Matcher linkMatcher = LINK.matcher(part);
+      final Matcher titleMatcher = GRID_TITLE.matcher(part);
+      if (!linkMatcher.find() || !titleMatcher.find()) {
+        continue;
+      }
+      final String title = titleMatcher.group(1);
+      final Matcher artistMatcher = GRID_ARTIST.matcher(title);
+      final boolean hasArtist = artistMatcher.find();
+      final Matcher imageMatcher = GRID_IMAGE.matcher(part);
+      String imageUrl = "";
+      // The last one: covers further down the page are loaded later, from data-original
+      while (imageMatcher.find()) {
+        imageUrl = imageMatcher.group(1);
+      }
+      add(page, pageUrl, unescape(linkMatcher.group(1)),
+        toText(hasArtist ? title.substring(0, artistMatcher.start()) : title),
+        hasArtist ? toText(artistMatcher.group(1)) : band,
+        imageUrl.isEmpty() ? "" : Release.resize(imageUrl, 10));
+    }
+    final Matcher itemsMatcher = CLIENT_ITEMS.matcher(html);
+    if (itemsMatcher.find()) {
+      final JSONArray items = new JSONArray(unescape(itemsMatcher.group(1)));
+      for (int i = 0; i < items.length(); i++) {
+        final JSONObject item = items.getJSONObject(i);
+        final String artist = Tagger.clean(text(item, "artist"));
+        final long artId = item.optLong("art_id", item.optLong("artId"));
+        add(page, pageUrl, any(item, "page_url"), Tagger.clean(text(item, "title")), artist.isEmpty() ? band : artist,
+          (artId > 0) ? String.format(Locale.ROOT, IMAGE_URL, artId) : "");
+      }
+    }
+    if (page.results.isEmpty()) {
+      final Release release = parseRelease(html);
+      final SearchResult result = new SearchResult();
+      result.id = release.id;
+      result.url = release.url;
+      result.title = release.title;
+      result.artist = release.artist;
+      result.artworkUrl = release.artworkUrl;
+      result.isPlayable = !release.getPlayable().isEmpty();
+      page.results.add(result);
+    }
+    page.total = page.results.size();
+    return page;
+  }
+
+  private static void add(SearchPage page, String pageUrl, String link, String title, String artist, String artworkUrl) {
+    final String url = resolve(pageUrl, link).replaceAll("[?#].*$", "").replaceFirst("^http://", "https://");
+    if ((!url.contains("/album/") && !url.contains("/track/")) || title.isEmpty()) {
+      return;
+    }
+    for (final SearchResult other : page.results) {
+      if (other.url.equals(url)) {
+        return;
+      }
+    }
+    final SearchResult result = new SearchResult();
+    result.url = url;
+    result.title = title;
+    result.artist = artist;
+    result.artworkUrl = artworkUrl;
+    // Not told by the page: known when the release is read
+    result.isPlayable = true;
+    page.results.add(result);
+  }
+
+  private static String toText(String html) {
+    return Tagger.clean(unescape(html.replaceAll("<[^>]*>", " ")));
   }
 
   // Album or track page

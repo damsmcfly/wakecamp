@@ -22,7 +22,11 @@ abstract class Page {
     view = activity.getLayoutInflater().inflate(layout, activity.findViewById(R.id.content), false);
   }
 
-  // Shown, or the activity comes back
+  // Just opened by the user
+  void onOpen() {
+  }
+
+  // Shown, or something it shows has changed
   void onShow() {
   }
 }

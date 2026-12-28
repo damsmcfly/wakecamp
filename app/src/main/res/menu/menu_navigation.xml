@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:id="@+id/menu_group_listening">
+
+        <item
+            android:id="@+id/menu_sleep"
+            android:icon="@drawable/ic_hourglass_bottom_white_24dp"
+            android:title="@string/title_sleep" />
+
+        <item
+            android:id="@+id/menu_scrobble"
+            android:icon="@drawable/ic_equalizer_white_24dp"
+            android:title="@string/title_scrobble" />
+
+        <item
+            android:id="@+id/menu_history"
+            android:icon="@drawable/ic_history_white_24dp"
+            android:title="@string/title_history" />
+
+    </group>
+
+    <group android:id="@+id/menu_group_data">
+
+        <item
+            android:id="@+id/menu_settings"
+            android:icon="@drawable/ic_settings_white_24dp"
+            android:title="@string/title_settings" />
+
+        <item
+            android:id="@+id/menu_export"
+            android:icon="@drawable/ic_output_white_24dp"
+            android:title="@string/title_export" />
+
+        <item
+            android:id="@+id/menu_import"
+            android:icon="@drawable/ic_exit_to_app_white_24dp"
+            android:title="@string/title_import" />
+
+    </group>
+
+    <group android:id="@+id/menu_group_app">
+
+        <item
+            android:id="@+id/menu_about"
+            android:icon="@drawable/ic_question_mark_white_24dp"
+            android:title="@string/title_about" />
+
+        <item
+            android:id="@+id/menu_donate"
+            android:icon="@drawable/ic_payment_white_24dp"
+            android:title="@string/title_donate" />
+
+        <item
+            android:id="@+id/menu_report"
+            android:icon="@drawable/ic_attach_email_white_24dp"
+            android:title="@string/title_report" />
+
+    </group>
+
+</menu>

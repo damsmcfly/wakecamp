@@ -204,6 +204,7 @@ public final class Scrobbler {
     }
     if (listen.startedAt == 0) {
       listen.startedAt = System.currentTimeMillis() / 1000;
+      History.getInstance(context).add(listen);
     }
     final Listen current = listen;
     executor.execute(() -> sendNowPlaying(current));

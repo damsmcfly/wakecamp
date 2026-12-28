@@ -37,10 +37,17 @@ public final class AlarmSettings {
   private static final String KEY_QUERY = "query";
   private static final String KEY_RESERVE = "reserve";
   private static final String KEY_LAST_URL = "last_url";
+  static final String[] SAVED_KEYS = {
+    KEY_HOUR, KEY_MINUTE, KEY_DAYS, KEY_SNOOZE, KEY_FADE, KEY_SOURCE, KEY_SHUFFLE, KEY_QUERY, KEY_RESERVE};
   private final SharedPreferences preferences;
 
   public AlarmSettings(@NonNull Context context) {
-    preferences = context.getSharedPreferences("alarm", Context.MODE_PRIVATE);
+    preferences = getPreferences(context);
+  }
+
+  @NonNull
+  static SharedPreferences getPreferences(@NonNull Context context) {
+    return context.getSharedPreferences("alarm", Context.MODE_PRIVATE);
   }
 
   // Calendar.DAY_OF_WEEK of the day at this position, in locale order

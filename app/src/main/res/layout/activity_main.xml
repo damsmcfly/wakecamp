@@ -1,175 +1,214 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/main"
+    android:id="@+id/drawer"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="?attr/barColor"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:accessibilityHeading="true"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:textColor="@color/text"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <!-- Messages float over the page -->
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:id="@+id/snackbar"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@color/window">
-
-        <FrameLayout
-            android:id="@+id/content"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
-
-    <!-- Player, while there is something to play -->
     <LinearLayout
-        android:id="@+id/player"
+        android:id="@+id/main"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:visibility="gone">
-
-        <ImageView
-            android:id="@+id/player_cover"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/barButtonColor"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop" />
+        android:layout_height="match_parent"
+        android:background="?attr/barColor"
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingEnd="16dp">
+
+            <!-- Side menu on the tabs, back on its pages -->
+            <ImageButton
+                android:id="@+id/menu_button"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/menu"
+                android:src="@drawable/ic_menu_24dp"
+                app:tint="@color/text" />
 
             <TextView
-                android:id="@+id/player_title"
-                android:layout_width="match_parent"
+                android:id="@+id/title"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:textColor="@color/text"
-                android:textSize="15sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/player_artist"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="@color/text"
-                android:textSize="13sp" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/player_play"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/play"
-            android:src="@drawable/ic_play_arrow_white_24dp"
-            app:tint="@color/text" />
+        <!-- Messages float over the page -->
+        <androidx.coordinatorlayout.widget.CoordinatorLayout
+            android:id="@+id/snackbar"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/window">
 
-        <ImageButton
-            android:id="@+id/player_next"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/next"
-            android:src="@drawable/ic_skip_next_white_24dp"
-            app:tint="@color/text" />
+            <FrameLayout
+                android:id="@+id/content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+        <!-- Player, while there is something to play -->
+        <LinearLayout
+            android:id="@+id/player"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/player_cover"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/barButtonColor"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/player_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/player_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/player_play"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/play"
+                android:src="@drawable/ic_play_arrow_white_24dp"
+                app:tint="@color/text" />
+
+            <ImageButton
+                android:id="@+id/player_next"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/next"
+                android:src="@drawable/ic_skip_next_white_24dp"
+                app:tint="@color/text" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/nav_alarm"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:background="@drawable/bottom_nav_item_background"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"
+                android:singleLine="true"
+                android:text="@string/title_alarm"
+                android:textColor="@color/bottom_nav_item"
+                android:textSize="11sp"
+                app:drawableTint="@color/bottom_nav_item"
+                app:drawableTopCompat="@drawable/ic_alarm_white_24dp" />
+
+            <TextView
+                android:id="@+id/nav_search"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:background="@drawable/bottom_nav_item_background"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"
+                android:singleLine="true"
+                android:text="@string/title_search"
+                android:textColor="@color/bottom_nav_item"
+                android:textSize="11sp"
+                app:drawableTint="@color/bottom_nav_item"
+                app:drawableTopCompat="@drawable/ic_search_white_24dp" />
+
+            <TextView
+                android:id="@+id/nav_library"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:background="@drawable/bottom_nav_item_background"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"
+                android:singleLine="true"
+                android:text="@string/title_library"
+                android:textColor="@color/bottom_nav_item"
+                android:textSize="11sp"
+                app:drawableTint="@color/bottom_nav_item"
+                app:drawableTopCompat="@drawable/ic_album_white_24dp" />
+
+            <TextView
+                android:id="@+id/nav_speakers"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:background="@drawable/bottom_nav_item_background"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"
+                android:singleLine="true"
+                android:text="@string/nav_speakers"
+                android:textColor="@color/bottom_nav_item"
+                android:textSize="11sp"
+                app:drawableTint="@color/bottom_nav_item"
+                app:drawableTopCompat="@drawable/ic_speaker_24dp" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
+    <!-- Side menu -->
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/navigation_view"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="@color/window"
+        app:headerLayout="@layout/header_navigation"
+        app:itemIconTint="@color/nav_item_icon"
+        app:itemTextColor="@color/nav_item"
+        app:menu="@menu/menu_navigation" />
 
-        <TextView
-            android:id="@+id/nav_alarm"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_weight="1"
-            android:background="@drawable/bottom_nav_item_background"
-            android:drawablePadding="2dp"
-            android:gravity="center"
-            android:paddingTop="10dp"
-            android:paddingBottom="8dp"
-            android:singleLine="true"
-            android:text="@string/title_alarm"
-            android:textColor="@color/bottom_nav_item"
-            android:textSize="11sp"
-            app:drawableTint="@color/bottom_nav_item"
-            app:drawableTopCompat="@drawable/ic_alarm_white_24dp" />
-
-        <TextView
-            android:id="@+id/nav_search"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_weight="1"
-            android:background="@drawable/bottom_nav_item_background"
-            android:drawablePadding="2dp"
-            android:gravity="center"
-            android:paddingTop="10dp"
-            android:paddingBottom="8dp"
-            android:singleLine="true"
-            android:text="@string/title_search"
-            android:textColor="@color/bottom_nav_item"
-            android:textSize="11sp"
-            app:drawableTint="@color/bottom_nav_item"
-            app:drawableTopCompat="@drawable/ic_search_white_24dp" />
-
-        <TextView
-            android:id="@+id/nav_library"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_weight="1"
-            android:background="@drawable/bottom_nav_item_background"
-            android:drawablePadding="2dp"
-            android:gravity="center"
-            android:paddingTop="10dp"
-            android:paddingBottom="8dp"
-            android:singleLine="true"
-            android:text="@string/title_library"
-            android:textColor="@color/bottom_nav_item"
-            android:textSize="11sp"
-            app:drawableTint="@color/bottom_nav_item"
-            app:drawableTopCompat="@drawable/ic_album_white_24dp" />
-
-        <TextView
-            android:id="@+id/nav_scrobble"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_weight="1"
-            android:background="@drawable/bottom_nav_item_background"
-            android:drawablePadding="2dp"
-            android:gravity="center"
-            android:paddingTop="10dp"
-            android:paddingBottom="8dp"
-            android:singleLine="true"
-            android:text="@string/title_scrobble"
-            android:textColor="@color/bottom_nav_item"
-            android:textSize="11sp"
-            app:drawableTint="@color/bottom_nav_item"
-            app:drawableTopCompat="@drawable/ic_equalizer_white_24dp" />
-
-    </LinearLayout>
-
-</LinearLayout>
+</androidx.drawerlayout.widget.DrawerLayout>
