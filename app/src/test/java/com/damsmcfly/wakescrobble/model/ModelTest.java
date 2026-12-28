@@ -184,4 +184,27 @@ public class ModelTest {
     assertTrue(page.results.get(0).isPlayable);
     assertFalse(page.results.get(1).isPlayable);
   }
+
+  @Test
+  public void newSearchNames() throws Exception {
+    final SearchPage page = BandcampParser.parseSearch("{\"resultCount\":2,\"cursor\":\"abc\",\"results\":[" +
+      "{\"resultType\":\"a\",\"itemId\":7,\"itemUrl\":\"https://x.bandcamp.com/album/y?from=discover_page\",\"title\":\"Y\"," +
+      "\"albumArtist\":\"Z\",\"bandName\":\"X\",\"primaryImage\":{\"imageId\":5},\"playerData\":{\"streamUrl\":\"https://s\"}}," +
+      "{\"resultType\":\"a\",\"itemUrl\":\"https://x.bandcamp.com/album/z\",\"title\":\"Z\",\"albumArtist\":null,\"bandName\":\"X\",\"playerData\":null}]}");
+    assertEquals(2, page.total);
+    assertEquals("https://x.bandcamp.com/album/y", page.results.get(0).url);
+    assertEquals("Z", page.results.get(0).artist);
+    assertEquals("https://f4.bcbits.com/img/a0000000005_10.jpg", page.results.get(0).artworkUrl);
+    assertTrue(page.results.get(0).isPlayable);
+    assertEquals("X", page.results.get(1).artist);
+    assertFalse(page.results.get(1).isPlayable);
+    assertEquals("drum-bass", BandcampParser.parseTags("[{\"normName\":\"drum-bass\",\"displayName\":\"drum & bass\"}]").get(0).slug);
+    assertTrue(BandcampParser.parseSearch("{\"results\":[]}").results.isEmpty());
+  }
+
+  // Must be told apart from a search without results
+  @Test(expected = JSONException.class)
+  public void unknownSearchNames() throws Exception {
+    BandcampParser.parseSearch("{\"results\":[{\"address\":\"https://x.bandcamp.com/album/y\"}]}");
+  }
 }

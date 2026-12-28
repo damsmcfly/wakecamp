@@ -55,7 +55,7 @@
     <string name="sort_random">Au hasard</string>
     <string name="search_help">Ajoutez un ou plusieurs tags : vous obtenez les albums qui les ont tous.</string>
     <string name="searching">Recherche…</string>
-    <string name="search_failed">Bandcamp n\'a pas répondu : %1$s</string>
+    <string name="search_failed">Échec de la recherche : %1$s</string>
     <string name="search_nothing">Aucun album n\'a tous ces tags. Retirez-en un pour en trouver.</string>
     <string name="random_alarm">Réveil au hasard</string>
     <string name="search_random_set">L\'alarme jouera un album au hasard avec les tags %1$s.</string>

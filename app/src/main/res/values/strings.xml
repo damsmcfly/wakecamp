@@ -56,7 +56,7 @@
     <string name="sort_random">Random</string>
     <string name="search_help">Add one or more tags: you get the releases that have them all.</string>
     <string name="searching">Searching…</string>
-    <string name="search_failed">Bandcamp did not answer: %1$s</string>
+    <string name="search_failed">Search failed: %1$s</string>
     <string name="search_nothing">No release has all these tags. Remove one to get more.</string>
     <string name="random_alarm">Random alarm from this search</string>
     <string name="search_random_set">The alarm will play a random release tagged %1$s.</string>

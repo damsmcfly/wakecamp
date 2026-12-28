@@ -29,34 +29,46 @@ public final class BandcampParser {
   private BandcampParser() {
   }
 
+  // Names were "item_url" until autumn 2026, and are "itemUrl" since: both are read
   public static SearchPage parseSearch(String answer) throws JSONException {
     final JSONObject json = new JSONObject(answer);
     final JSONArray results = json.getJSONArray("results");
     final SearchPage page = new SearchPage();
-    page.total = json.optInt("result_count");
+    page.total = json.optInt("result_count", json.optInt("resultCount"));
     page.cursor = text(json, "cursor");
+    int merchandiseCount = 0;
     for (int i = 0; i < results.length(); i++) {
       final JSONObject item = results.getJSONObject(i);
-      // "s" is merchandise
-      if (!"a".equals(item.optString("result_type")) || text(item, "item_url").isEmpty()) {
+      if ("s".equals(any(item, "result_type"))) {
+        merchandiseCount++;
+        continue;
+      }
+      final String url = any(item, "item_url").replaceAll("[?#].*$", "").replaceFirst("^http://", "https://");
+      if (!url.contains("/album/") && !url.contains("/track/")) {
         continue;
       }
       final SearchResult result = new SearchResult();
-      result.id = item.optLong("item_id");
-      result.url = text(item, "item_url").replaceAll("[?#].*$", "").replaceFirst("^http://", "https://");
+      result.id = item.optLong("item_id", item.optLong("itemId"));
+      result.url = url;
       result.title = Tagger.clean(text(item, "title"));
-      result.artist = Tagger.clean(text(item, "album_artist"));
+      result.artist = Tagger.clean(any(item, "album_artist"));
       if (result.artist.isEmpty()) {
-        result.artist = Tagger.clean(text(item, "band_name"));
+        result.artist = Tagger.clean(any(item, "band_name"));
       }
-      result.location = Tagger.clean(text(item, "band_location"));
-      final JSONObject image = item.optJSONObject("primary_image");
-      if ((image != null) && (image.optLong("image_id") > 0)) {
-        result.artworkUrl = String.format(Locale.ROOT, IMAGE_URL, image.optLong("image_id"));
+      result.location = Tagger.clean(any(item, "band_location"));
+      final JSONObject image = anyObject(item, "primary_image");
+      final long imageId = (image == null) ? 0 : image.optLong("image_id", image.optLong("imageId"));
+      if (imageId > 0) {
+        result.artworkUrl = String.format(Locale.ROOT, IMAGE_URL, imageId);
       }
-      final JSONObject track = item.optJSONObject("featured_track");
-      result.isPlayable = (track != null) && !text(track, "stream_url").isEmpty();
+      final JSONObject newTrack = anyObject(item, "player_data");
+      final JSONObject track = (newTrack == null) ? anyObject(item, "featured_track") : newTrack;
+      result.isPlayable = (track != null) && !any(track, "stream_url").isEmpty();
       page.results.add(result);
+    }
+    // Not the same as finding nothing: Bandcamp changed its answers
+    if (page.results.isEmpty() && (results.length() > merchandiseCount)) {
+      throw new JSONException("unknown answer " + results.getJSONObject(0).names());
     }
     return page;
   }
@@ -66,8 +78,8 @@ public final class BandcampParser {
     final List<Tag> tags = new ArrayList<>();
     for (int i = 0; i < array.length(); i++) {
       final JSONObject item = array.getJSONObject(i);
-      final String slug = text(item, "norm_name");
-      final String name = text(item, "display_name");
+      final String slug = any(item, "norm_name");
+      final String name = any(item, "display_name");
       if (!slug.isEmpty()) {
         tags.add(new Tag(name.isEmpty() ? slug : name, slug));
       }
@@ -184,6 +196,25 @@ public final class BandcampParser {
   // Bandcamp gives null for what it doesn't know
   private static String text(JSONObject json, String key) {
     return json.isNull(key) ? "" : json.optString(key);
+  }
+
+  // "item_url", or "itemUrl"
+  private static String any(JSONObject json, String key) {
+    final String text = text(json, key);
+    return text.isEmpty() ? text(json, toCamelCase(key)) : text;
+  }
+
+  private static JSONObject anyObject(JSONObject json, String key) {
+    final JSONObject object = json.optJSONObject(key);
+    return (object == null) ? json.optJSONObject(toCamelCase(key)) : object;
+  }
+
+  private static String toCamelCase(String key) {
+    final StringBuilder result = new StringBuilder();
+    for (final String word : key.split("_")) {
+      result.append((result.length() == 0) ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1));
+    }
+    return result.toString();
   }
 
   private static String name(JSONObject json, String key) {
