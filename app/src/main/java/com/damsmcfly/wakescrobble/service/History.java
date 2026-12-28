@@ -87,9 +87,16 @@ public final class History {
     changed();
   }
 
-  // Undo of clear
-  public synchronized void restore(@NonNull List<Listen> cleared) {
-    listens.addAll(cleared);
+  public synchronized void remove(@NonNull Listen listen) {
+    if (listens.remove(listen)) {
+      changed();
+    }
+  }
+
+  // Undo of clear or remove, newest first again
+  public synchronized void restore(@NonNull List<Listen> removed) {
+    listens.addAll(removed);
+    listens.sort((a, b) -> Long.compare(b.startedAt, a.startedAt));
     changed();
   }
 

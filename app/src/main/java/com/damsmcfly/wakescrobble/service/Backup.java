@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 
+import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.model.Release;
 
 import org.json.JSONArray;
@@ -17,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// The user's releases with their tags, alarm and settings, in one JSON file.
+// The user's releases with their tags, pages, alarm and settings, in one JSON file.
 // Logins (Last.fm session and API keys, ListenBrainz token) are never saved.
 public final class Backup {
   private static final String FORMAT = "wakescrobble-backup";
@@ -35,10 +36,15 @@ public final class Backup {
     for (final Release release : Library.getInstance(context).getAll()) {
       releases.put(release.toJson());
     }
+    final JSONArray pages = new JSONArray();
+    for (final BandPage page : SavedPages.getInstance(context).getAll()) {
+      pages.put(page.toJson());
+    }
     return new JSONObject()
       .put("format", FORMAT)
       .put("version", VERSION)
       .put("releases", releases)
+      .put("pages", pages)
       .put("alarm", read(AlarmSettings.getPreferences(context), AlarmSettings.SAVED_KEYS))
       .put("accounts", read(Scrobbler.getPreferences(context), ACCOUNTS))
       .put("settings", read(Settings.get(context), SETTINGS))
@@ -59,6 +65,14 @@ public final class Backup {
       final Release release = Release.fromJson(array.getJSONObject(i));
       if (release.url.startsWith("https://") && !release.title.isEmpty()) {
         releases.add(release);
+      }
+    }
+    // Missing from the backups of older versions
+    final JSONArray pages = backup.optJSONArray("pages");
+    for (int i = 0; (pages != null) && (i < pages.length()); i++) {
+      final BandPage page = BandPage.fromJson(pages.getJSONObject(i));
+      if (page.url.startsWith("https://") && !page.name.isEmpty()) {
+        SavedPages.getInstance(context).add(Integer.MAX_VALUE, page);
       }
     }
     AlarmScheduler.turnOff(context);

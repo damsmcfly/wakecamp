@@ -5,7 +5,8 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 ## Features
 
 - **Search**: the page of an artist or label, by name (`smuv`) or link; the link of a release; or a combination of genres, by sales, date or at random
-- **Your choice**: check one or more releases; each alarm plays the next one, or shuffles them
+- **Pages and library**: save artists, labels and releases; swipe right to delete
+- **Your choice**: choose one or more releases of the library; each alarm plays the next one, or shuffles them
 - **Random**: or let each alarm pick a new release from a search
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled
 - **Scrobbling**: Last.fm and ListenBrainz (official or compatible server), by Last.fm's rules (half the track, or 4 minutes); without connection, scrobbles wait and are sent later

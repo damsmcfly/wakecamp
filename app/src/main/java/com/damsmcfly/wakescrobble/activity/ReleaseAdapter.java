@@ -5,7 +5,7 @@ package com.damsmcfly.wakescrobble.activity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// Releases with a cover to play them and a box to wake up to them: search results and saved releases
+// Releases with a cover to play them, and a button: to save them (search, pages) or to wake up to them (library)
 class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
   @NonNull
   private final Listener listener;
@@ -69,6 +69,11 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
     holder.bind(rows.get(position));
   }
 
+  @NonNull
+  Row getRow(int position) {
+    return rows.get(position);
+  }
+
   @Override
   public int getItemCount() {
     return rows.size();
@@ -79,7 +84,28 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
 
     void onPlay(@NonNull String url);
 
-    void onCheck(@NonNull String url, boolean isChecked);
+    // Button at the end of the row
+    void onAction(@NonNull Row row);
+  }
+
+  // Button at the end of the row
+  enum Action {
+    NONE(0, 0, 0),
+    SAVE(R.drawable.ic_save_24dp, R.string.save_release, R.color.text),
+    SAVING(R.drawable.ic_save_24dp, R.string.saving, R.color.text),
+    SAVED(R.drawable.ic_done_white_24dp, R.string.saved, R.color.accent_text),
+    ALARM_OFF(R.drawable.ic_alarm_white_24dp, R.string.use_as_alarm, R.color.text),
+    ALARM_ON(R.drawable.ic_alarm_white_24dp, R.string.alarm_release_on, R.color.accent_text);
+
+    final int icon;
+    final int description;
+    final int color;
+
+    Action(int icon, int description, int color) {
+      this.icon = icon;
+      this.description = description;
+      this.color = color;
+    }
   }
 
   static final class Row {
@@ -94,26 +120,23 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
     @NonNull
     final String artworkUrl;
     final boolean isPlayable;
-    final boolean isChecked;
-    // Being saved
-    final boolean isBusy;
+    @NonNull
+    final Action action;
 
     Row(@NonNull String url, @NonNull String title, @NonNull String artist, @NonNull String details,
-        @NonNull String artworkUrl, boolean isPlayable, boolean isChecked, boolean isBusy) {
+        @NonNull String artworkUrl, boolean isPlayable, @NonNull Action action) {
       this.url = url;
       this.title = title;
       this.artist = artist;
       this.details = details;
       this.artworkUrl = artworkUrl;
       this.isPlayable = isPlayable;
-      this.isChecked = isChecked;
-      this.isBusy = isBusy;
+      this.action = action;
     }
 
     boolean isSame(@NonNull Row other) {
       return Objects.equals(title, other.title) && Objects.equals(artist, other.artist) && Objects.equals(details, other.details) &&
-        Objects.equals(artworkUrl, other.artworkUrl) && (isPlayable == other.isPlayable) && (isChecked == other.isChecked) &&
-        (isBusy == other.isBusy);
+        Objects.equals(artworkUrl, other.artworkUrl) && (isPlayable == other.isPlayable) && (action == other.action);
     }
   }
 
@@ -123,7 +146,7 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
     private final TextView titleTextView;
     private final TextView artistTextView;
     private final TextView detailsTextView;
-    private final CheckBox checkBox;
+    private final ImageButton actionButton;
 
     ViewHolder(@NonNull View view) {
       super(view);
@@ -132,7 +155,7 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
       titleTextView = view.findViewById(R.id.row_title);
       artistTextView = view.findViewById(R.id.row_artist);
       detailsTextView = view.findViewById(R.id.row_details);
-      checkBox = view.findViewById(R.id.row_check);
+      actionButton = view.findViewById(R.id.row_action);
     }
 
     void bind(@NonNull Row row) {
@@ -144,10 +167,15 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
       playView.setVisibility(row.isPlayable ? View.VISIBLE : View.GONE);
       coverImageView.setOnClickListener(row.isPlayable ? v -> listener.onPlay(row.url) : null);
       coverImageView.setClickable(row.isPlayable);
-      checkBox.setOnCheckedChangeListener(null);
-      checkBox.setChecked(row.isChecked || row.isBusy);
-      checkBox.setEnabled(!row.isBusy && (row.isPlayable || row.isChecked));
-      checkBox.setOnCheckedChangeListener((button, isChecked) -> listener.onCheck(row.url, isChecked));
+      final boolean isDimmed = (row.action == Action.SAVING) || (row.action == Action.ALARM_OFF);
+      actionButton.setVisibility((row.action == Action.NONE) ? View.INVISIBLE : View.VISIBLE);
+      if (row.action != Action.NONE) {
+        actionButton.setImageResource(row.action.icon);
+        actionButton.setColorFilter(actionButton.getContext().getColor(row.action.color));
+        actionButton.setContentDescription(actionButton.getContext().getString(row.action.description));
+      }
+      actionButton.setAlpha(isDimmed ? 0.45f : 1f);
+      actionButton.setOnClickListener(((row.action == Action.SAVING) || (row.action == Action.SAVED)) ? null : v -> listener.onAction(row));
       itemView.setOnClickListener(v -> listener.onOpen(row.url));
     }
   }

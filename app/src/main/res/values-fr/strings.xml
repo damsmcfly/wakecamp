@@ -2,7 +2,7 @@
 <resources>
     <string name="title_alarm">Alarme</string>
     <string name="title_search">Recherche</string>
-    <string name="title_library">Albums</string>
+    <string name="title_library">Bibliothèque</string>
     <string name="title_scrobble">Scrobbling</string>
     <string name="settings">Paramètres</string>
     <string name="play">Lecture</string>
@@ -19,7 +19,7 @@
     <string name="source_search">Au hasard</string>
     <string name="order_turn">Tour à tour</string>
     <string name="order_random">Mélangés</string>
-    <string name="alarm_no_release">Aucun album coché. Cherchez-en dans Recherche, et cochez ceux du réveil.</string>
+    <string name="alarm_no_release">Aucun album choisi. Enregistrez-en depuis Recherche, puis touchez le réveil à côté d\'eux dans Bibliothèque.</string>
     <string name="alarm_no_search">Aucune recherche choisie. Dans Recherche, choisissez une page ou des genres, puis touchez « Réveil au hasard ».</string>
     <string name="alarm_random_from">Un album au hasard avec les tags %1$s, différent à chaque fois</string>
     <string name="heading_days">Répéter le</string>
@@ -61,7 +61,7 @@
     <string name="play_failed">Cet album n\'a pas pu être lu.</string>
     <string name="save_failed">Cet album n\'a pas pu être lu sur Bandcamp.</string>
     <string name="use_as_alarm">Me réveiller avec</string>
-    <string name="library_empty">Les albums cochés dans Recherche sont enregistrés ici, avec leurs tags.</string>
+    <string name="library_empty">Les albums enregistrés sont ici, avec leurs tags. Dans Recherche, touchez la disquette.</string>
     <string name="found_by_alarm">%1$s · trouvé par l\'alarme</string>
     <string name="published_by">Publié par %1$s</string>
     <string name="open_bandcamp">Ouvrir sur Bandcamp</string>
@@ -137,12 +137,12 @@
     <string name="heading_updates">Mises à jour</string>
     <string name="update_automatic">M\'avertir des nouvelles versions</string>
     <string name="title_export">Export</string>
-    <string name="export_text">Enregistre dans un fichier :\n\n• vos albums, avec leurs tags et vos corrections\n• votre alarme\n• vos réglages\n\nVos identifiants (Last.fm, ListenBrainz) ne sont pas enregistrés, par sécurité.</string>
+    <string name="export_text">Enregistre dans un fichier :\n\n• vos albums, avec leurs tags et vos corrections\n• vos pages\n• votre alarme\n• vos réglages\n\nVos identifiants (Last.fm, ListenBrainz) ne sont pas enregistrés, par sécurité.</string>
     <string name="export_button">Enregistrer la sauvegarde</string>
     <string name="export_done">Sauvegarde enregistrée</string>
     <string name="export_failed">La sauvegarde n\'a pas pu être enregistrée.</string>
     <string name="title_import">Import</string>
-    <string name="import_text">Restaure une sauvegarde faite avec Export :\n\n• ajoute vos albums (ceux déjà présents sont conservés)\n• remplace votre alarme et vos réglages\n\nEnsuite, reconnectez-vous dans Scrobbling, et activez l\'alarme.</string>
+    <string name="import_text">Restaure une sauvegarde faite avec Export :\n\n• ajoute vos albums et vos pages (ceux déjà présents sont conservés)\n• remplace votre alarme et vos réglages\n\nEnsuite, reconnectez-vous dans Scrobbling, et activez l\'alarme.</string>
     <string name="import_button">Choisir le fichier de sauvegarde</string>
     <string name="import_failed">Le fichier n\'a pas pu être lu.</string>
     <string name="import_not_valid">Ce fichier n\'est pas une sauvegarde wakescrobble.</string>
@@ -179,6 +179,18 @@
     <string name="see_release">Album et tags</string>
     <string name="listened_at">Écouté : %1$s</string>
     <string name="scrobbled_to">Scrobblé sur %1$s</string>
+    <string name="title_pages">Pages</string>
+    <string name="pages_empty">Les artistes et labels enregistrés sont ici. Dans Recherche, trouvez-en un, puis touchez la disquette à côté de son nom.</string>
+    <string name="save_release">Enregistrer dans la bibliothèque</string>
+    <string name="save_page">Enregistrer cette page</string>
+    <string name="saving">Enregistrement…</string>
+    <string name="saved">Enregistré</string>
+    <string name="release_saved">« %1$s » est dans la bibliothèque</string>
+    <string name="page_saved">« %1$s » est dans Pages</string>
+    <string name="deleted">« %1$s » supprimé</string>
+    <string name="alarm_release_on">Vous réveille. Touchez pour le retirer du réveil</string>
+    <string name="retry">Réessayer</string>
+    <string name="random_alarm_page">Réveil au hasard depuis cette page</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

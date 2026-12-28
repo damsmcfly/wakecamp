@@ -18,9 +18,9 @@ import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.Listen;
 import com.damsmcfly.wakescrobble.service.History;
 import com.damsmcfly.wakescrobble.service.Images;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
@@ -55,13 +55,17 @@ class HistoryPage extends Page {
     final RecyclerView recyclerView = view.findViewById(R.id.history_recycler_view);
     recyclerView.setLayoutManager(new LinearLayoutManager(activity));
     recyclerView.setAdapter(adapter);
+    SwipeToDelete.attach(recyclerView, position -> {
+      final History history = History.getInstance(activity);
+      final Listen listen = listens.get(position);
+      history.remove(listen);
+      activity.tellWithUndo(activity.getString(R.string.deleted, listen.title), () -> history.restore(Collections.singletonList(listen)));
+    });
     view.findViewById(R.id.history_clear_button).setOnClickListener(v -> {
       final History history = History.getInstance(activity);
       final List<Listen> cleared = history.getAll();
       history.clear();
-      activity.newSnackbar(activity.getString(R.string.history_cleared), Snackbar.LENGTH_LONG)
-        .setAction(R.string.undo, undo -> history.restore(cleared))
-        .show();
+      activity.tellWithUndo(activity.getString(R.string.history_cleared), () -> history.restore(cleared));
     });
   }
 

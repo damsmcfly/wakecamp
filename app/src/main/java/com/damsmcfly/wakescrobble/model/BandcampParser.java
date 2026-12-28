@@ -24,6 +24,9 @@ public final class BandcampParser {
   private static final Pattern ENTITY = Pattern.compile("&(#[xX]?[0-9a-fA-F]+|quot|amp|apos|lt|gt|nbsp);");
   // Artist or label page
   private static final Pattern BAND_NAME = Pattern.compile("id=\"band-name-location\".*?class=\"title\"[^>]*>(.*?)</", Pattern.DOTALL);
+  private static final Pattern BAND_LOCATION = Pattern.compile("id=\"band-name-location\".*?class=\"location[^\"]*\"[^>]*>(.*?)</", Pattern.DOTALL);
+  private static final Pattern BAND_PHOTO = Pattern.compile("<img[^>]*\\ssrc=\"([^\"]+)\"[^>]*band-photo");
+  private static final Pattern PAGE_IMAGE = Pattern.compile("property=\"og:image\"\\s+content=\"([^\"]+)\"");
   private static final Pattern LINK = Pattern.compile("<a[^>]*\\shref=\"([^\"]+)\"");
   private static final Pattern GRID_TITLE = Pattern.compile("<p[^>]*class=\"title\"[^>]*>(.*?)</p>", Pattern.DOTALL);
   private static final Pattern GRID_ARTIST = Pattern.compile("<span[^>]*class=\"artist-override\"[^>]*>(.*?)</span>", Pattern.DOTALL);
@@ -130,6 +133,22 @@ public final class BandcampParser {
       page.results.add(result);
     }
     page.total = page.results.size();
+    if (pageUrl.endsWith("/music")) {
+      page.band = new BandPage();
+      page.band.url = pageUrl;
+      page.band.name = band.isEmpty() ? page.results.get(0).artist : band;
+      final Matcher locationMatcher = BAND_LOCATION.matcher(html);
+      page.band.location = locationMatcher.find() ? toText(locationMatcher.group(1)) : "";
+      for (final Pattern pattern : new Pattern[]{BAND_PHOTO, PAGE_IMAGE}) {
+        final Matcher matcher = pattern.matcher(html);
+        if (page.band.imageUrl.isEmpty() && matcher.find()) {
+          page.band.imageUrl = unescape(matcher.group(1));
+        }
+      }
+      if (page.band.imageUrl.isEmpty()) {
+        page.band.imageUrl = page.results.get(0).artworkUrl;
+      }
+    }
     return page;
   }
 

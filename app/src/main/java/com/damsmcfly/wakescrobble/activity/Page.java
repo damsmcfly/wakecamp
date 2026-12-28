@@ -22,6 +22,11 @@ abstract class Page {
     view = activity.getLayoutInflater().inflate(layout, activity.findViewById(R.id.content), false);
   }
 
+  @NonNull
+  String getTitle() {
+    return activity.getString(title);
+  }
+
   // Just opened by the user
   void onOpen() {
   }

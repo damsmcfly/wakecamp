@@ -124,10 +124,20 @@ public final class Library {
     }
   }
 
-  public synchronized void remove(@NonNull String url) {
+  // Returns its position, for undo; -1 if it wasn't here
+  public synchronized int remove(@NonNull String url) {
     final int index = indexOf(url);
     if (index >= 0) {
       releases.remove(index);
+      changed();
+    }
+    return index;
+  }
+
+  // Undo of remove
+  public synchronized void restore(int index, @NonNull Release release) {
+    if (indexOf(release.url) < 0) {
+      releases.add(Math.min(index, releases.size()), release);
       changed();
     }
   }

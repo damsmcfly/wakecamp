@@ -32,7 +32,10 @@ import androidx.media3.session.SessionResult;
 import androidx.media3.session.SessionToken;
 
 import com.damsmcfly.wakescrobble.R;
+import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.model.Release;
+import com.damsmcfly.wakescrobble.model.SearchQuery;
+import com.damsmcfly.wakescrobble.model.SearchResult;
 import com.damsmcfly.wakescrobble.service.AlarmService;
 import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Bandcamp;
@@ -40,6 +43,7 @@ import com.damsmcfly.wakescrobble.service.History;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.Library;
 import com.damsmcfly.wakescrobble.service.PlayerService;
+import com.damsmcfly.wakescrobble.service.SavedPages;
 import com.damsmcfly.wakescrobble.service.Settings;
 import com.damsmcfly.wakescrobble.service.Speakers;
 import com.google.android.material.navigation.NavigationView;
@@ -47,21 +51,25 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Four tabs above the player (releases, history, search, speakers), and a side menu for the rest
+// Tabs above the player (search, pages, library, history, speakers), and a side menu for the rest
 public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Listener {
   private static final String LOG_TAG = MainActivity.class.getSimpleName();
   private static final String KEY_TAB = "tab";
   private static final String KEY_MENU = "menu";
   private static final String DONATION_URL =
     "https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=daaams%40laposte.net&currency_code=EUR&item_name=wakescrobble%20beer%20fund";
-  private static final int[] TABS = {R.id.nav_library, R.id.nav_history, R.id.nav_search, R.id.nav_speakers};
+  private static final int[] TABS = {R.id.nav_search, R.id.nav_pages, R.id.nav_library, R.id.nav_history, R.id.nav_speakers};
+  private static final int TAB_PAGES = 1;
+  private static final int TAB_LIBRARY = 2;
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
   // Releases being read to be saved
@@ -78,6 +86,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     }
   };
   private Page[] pages;
+  // Opened from the Pages tab
+  private BandReleasesPage bandReleasesPage;
   private int tab = 0;
   private boolean isVisible = false;
   private ViewGroup contentView;
@@ -133,7 +143,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       return WindowInsetsCompat.CONSUMED;
     });
     contentView = findViewById(R.id.content);
-    pages = new Page[]{new LibraryPage(this), new HistoryPage(this), new SearchPage(this), new SpeakersPage(this)};
+    pages = new Page[]{new SearchPage(this), new SavedPagesPage(this), new LibraryPage(this), new HistoryPage(this), new SpeakersPage(this)};
+    bandReleasesPage = new BandReleasesPage(this);
     final Files files = new Files(this);
     menuPages.put(R.id.menu_alarm, new AlarmPage(this));
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
@@ -233,6 +244,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     super.onStart();
     isVisible = true;
     Library.getInstance(this).addListener(pageListener);
+    SavedPages.getInstance(this).addListener(pageListener);
     History.getInstance(this).addListener(pageListener);
     Speakers.getInstance(this).addListener(pageListener);
     Speakers.getInstance(this).start();
@@ -260,6 +272,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     super.onStop();
     isVisible = false;
     Library.getInstance(this).removeListener(pageListener);
+    SavedPages.getInstance(this).removeListener(pageListener);
     History.getInstance(this).removeListener(pageListener);
     Speakers.getInstance(this).removeListener(pageListener);
     Speakers.getInstance(this).stop();
@@ -291,7 +304,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   }
 
   void showReleases() {
-    setTab(0);
+    setTab(TAB_LIBRARY);
   }
 
   void hideKeyboard(@NonNull View view) {
@@ -308,8 +321,41 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return isVisible;
   }
 
-  boolean isSaving(@NonNull String url) {
-    return saving.contains(url);
+  // Releases of a list, with a button to save them
+  @NonNull
+  List<ReleaseAdapter.Row> toRows(@NonNull List<SearchResult> results) {
+    final Library library = Library.getInstance(this);
+    final List<ReleaseAdapter.Row> rows = new ArrayList<>();
+    for (final SearchResult result : results) {
+      rows.add(new ReleaseAdapter.Row(
+        result.url,
+        result.title,
+        result.artist,
+        result.isPlayable ? result.location : getString(R.string.no_stream),
+        result.artworkUrl,
+        result.isPlayable,
+        (library.get(result.url) != null) ? ReleaseAdapter.Action.SAVED :
+          saving.contains(result.url) ? ReleaseAdapter.Action.SAVING :
+            result.isPlayable ? ReleaseAdapter.Action.SAVE : ReleaseAdapter.Action.NONE));
+    }
+    return rows;
+  }
+
+  void openBand(@NonNull BandPage band) {
+    bandReleasesPage.setBand(band);
+    setPage(bandReleasesPage);
+  }
+
+  // Each alarm picks one of these
+  void setRandomAlarm(@NonNull SearchQuery query, @NonNull List<SearchResult> results) {
+    final AlarmSettings settings = new AlarmSettings(this);
+    settings.setQuery(query, results);
+    settings.setSource(AlarmSettings.SOURCE_SEARCH);
+    tell(getString(query.url.isEmpty() ? R.string.search_random_set : R.string.search_random_page_set, query.getLabel()));
+  }
+
+  void tellWithUndo(@NonNull String message, @NonNull Runnable undo) {
+    newSnackbar(message, Snackbar.LENGTH_LONG).setAction(R.string.undo, v -> undo.run()).show();
   }
 
   void tell(@NonNull String message) {
@@ -346,18 +392,28 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     }, handler::post);
   }
 
-  // Checked: saved with its tags, for the alarm
   @Override
-  public void onCheck(@NonNull String url, boolean isChecked) {
+  public void onAction(@NonNull ReleaseAdapter.Row row) {
+    switch (row.action) {
+      case SAVE:
+        save(row.url);
+        break;
+      case ALARM_OFF:
+        // The alarm plays what was just chosen
+        new AlarmSettings(this).setSource(AlarmSettings.SOURCE_RELEASES);
+        Library.getInstance(this).setAlarm(row.url, true);
+        break;
+      case ALARM_ON:
+        Library.getInstance(this).setAlarm(row.url, false);
+        break;
+      default:
+    }
+  }
+
+  // In the library, with its tags
+  private void save(@NonNull String url) {
     final Library library = Library.getInstance(this);
-    if (isChecked) {
-      new AlarmSettings(this).setSource(AlarmSettings.SOURCE_RELEASES);
-    }
-    if (library.get(url) != null) {
-      library.setAlarm(url, isChecked);
-      return;
-    }
-    if (!isChecked || !saving.add(url)) {
+    if (!saving.add(url)) {
       return;
     }
     executor.execute(() -> {
@@ -375,8 +431,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         } else if (result.getPlayable().isEmpty()) {
           tell(getString(R.string.no_stream));
         } else {
-          result.isAlarm = true;
           library.put(result);
+          tell(getString(R.string.release_saved, result.title));
         }
         showPage();
       });
@@ -385,7 +441,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   }
 
   private void setTab(int newTab) {
-    tab = newTab;
+    tab = Math.max(0, Math.min(TABS.length - 1, newTab));
     setPage(pages[tab]);
   }
 
@@ -401,13 +457,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     page = newPage;
     contentView.removeAllViews();
     contentView.addView(page.view);
-    ((TextView) findViewById(R.id.title)).setText(page.title);
+    ((TextView) findViewById(R.id.title)).setText(page.getTitle());
     final ImageButton menuButton = findViewById(R.id.menu_button);
     menuButton.setImageResource(isTab() ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
     menuButton.setContentDescription(getString(isTab() ? R.string.menu : R.string.back));
-    for (int i = 0; i < TABS.length; i++) {
-      findViewById(TABS[i]).setSelected(isTab() && (i == tab));
-    }
     updateBack();
     page.onOpen();
     showPage();
@@ -415,6 +468,15 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   private void showPage() {
     page.onShow();
+    // Pages and library: once there is something in them, or while they are open (undo)
+    for (int i = 0; i < TABS.length; i++) {
+      final boolean isCurrent = (page == pages[i]) || ((i == TAB_PAGES) && (page == bandReleasesPage));
+      final boolean isEmpty = ((i == TAB_PAGES) && SavedPages.getInstance(this).getAll().isEmpty()) ||
+        ((i == TAB_LIBRARY) && Library.getInstance(this).getAll().isEmpty());
+      final View item = findViewById(TABS[i]);
+      item.setVisibility((isEmpty && !isCurrent) ? View.GONE : View.VISIBLE);
+      item.setSelected(isCurrent);
+    }
   }
 
   // Side menu first, then the playing card, then the page

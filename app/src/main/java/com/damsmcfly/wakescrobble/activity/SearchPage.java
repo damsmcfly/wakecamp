@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -18,13 +19,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.damsmcfly.wakescrobble.R;
-import com.damsmcfly.wakescrobble.model.Release;
+import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.model.SearchQuery;
 import com.damsmcfly.wakescrobble.model.SearchResult;
 import com.damsmcfly.wakescrobble.model.Tag;
-import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Bandcamp;
-import com.damsmcfly.wakescrobble.service.Library;
+import com.damsmcfly.wakescrobble.service.SavedPages;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -49,12 +49,15 @@ class SearchPage extends Page {
   private final Button randomButton;
   private final ReleaseAdapter adapter;
   private final View sortRadioGroup;
+  private final View bandLayout;
+  private final ImageButton saveBandButton;
+  // Artist or label listed, null otherwise
+  private BandPage band = null;
   private SearchQuery query = new SearchQuery();
   private final List<SearchResult> results = new ArrayList<>();
   private String cursor = "";
   // Only the latest search is shown
   private int searchId = 0;
-  private boolean isFirstShow = true;
 
   SearchPage(@NonNull MainActivity activity) {
     super(activity, R.layout.page_search, R.string.title_search);
@@ -92,44 +95,36 @@ class SearchPage extends Page {
     recyclerView.setLayoutManager(new LinearLayoutManager(activity));
     recyclerView.setAdapter(adapter);
     moreButton.setOnClickListener(v -> load(cursor));
-    randomButton.setOnClickListener(v -> {
-      final AlarmSettings settings = new AlarmSettings(activity);
-      settings.setQuery(query, results);
-      settings.setSource(AlarmSettings.SOURCE_SEARCH);
-      activity.tell(activity.getString(
-        query.url.isEmpty() ? R.string.search_random_set : R.string.search_random_page_set, query.getLabel()));
+    randomButton.setOnClickListener(v -> activity.setRandomAlarm(query, results));
+    bandLayout = view.findViewById(R.id.search_band_layout);
+    saveBandButton = view.findViewById(R.id.save_band_button);
+    saveBandButton.setOnClickListener(v -> {
+      if (band != null) {
+        SavedPages.getInstance(activity).add(0, band);
+        activity.tell(activity.getString(R.string.page_saved, band.name));
+      }
     });
-    // Back to the search used by the alarm
-    query = new AlarmSettings(activity).getQuery().with(SearchQuery.SORT_TOP);
     showTags();
+    search();
   }
 
   @Override
   void onShow() {
-    // Bandcamp is not asked before the page is opened
-    if (isFirstShow) {
-      isFirstShow = false;
-      search();
-    }
     showResults();
   }
 
-  void showResults() {
-    final List<ReleaseAdapter.Row> rows = new ArrayList<>();
-    final Library library = Library.getInstance(activity);
-    for (final SearchResult result : results) {
-      final Release saved = library.get(result.url);
-      rows.add(new ReleaseAdapter.Row(
-        result.url,
-        result.title,
-        result.artist,
-        result.isPlayable ? result.location : activity.getString(R.string.no_stream),
-        result.artworkUrl,
-        result.isPlayable,
-        (saved != null) && saved.isAlarm,
-        activity.isSaving(result.url)));
+  private void showResults() {
+    adapter.setRows(activity.toRows(results));
+    // Artist or label found: may be saved
+    bandLayout.setVisibility((band == null) ? View.GONE : View.VISIBLE);
+    if (band != null) {
+      SavedPagesPage.bind(bandLayout, band);
+      final boolean isSaved = SavedPages.getInstance(activity).contains(band.url);
+      saveBandButton.setImageResource(isSaved ? R.drawable.ic_done_white_24dp : R.drawable.ic_save_24dp);
+      saveBandButton.setColorFilter(activity.getColor(isSaved ? R.color.accent_text : R.color.text));
+      saveBandButton.setContentDescription(activity.getString(isSaved ? R.string.saved : R.string.save_page));
+      saveBandButton.setEnabled(!isSaved);
     }
-    adapter.setRows(rows);
   }
 
   private void addTag(Tag tag) {
@@ -194,6 +189,7 @@ class SearchPage extends Page {
 
   private void search() {
     results.clear();
+    band = null;
     cursor = "";
     showResults();
     moreButton.setVisibility(View.GONE);
@@ -247,6 +243,7 @@ class SearchPage extends Page {
       isPlayable |= result.isPlayable;
     }
     cursor = answer.cursor;
+    band = answer.band;
     final int total = Math.max(answer.total, results.size());
     statusTextView.setText(results.isEmpty() ? activity.getString(R.string.search_nothing) :
       activity.getResources().getQuantityString(R.plurals.search_count, total, NumberFormat.getInstance().format(total)));

@@ -231,7 +231,8 @@ public class ModelTest {
   @Test
   public void labelPage() throws Exception {
     final SearchPage page = BandcampParser.parsePage(
-      "<p id=\"band-name-location\"><span class=\"title\">Hoot &amp; Co</span></p><ol id=\"music-grid\" data-client-items=\"" +
+      "<img src=\"https://f4.bcbits.com/img/0027990185_21.jpg\" class=\"band-photo\" alt=\"\">" +
+        "<p id=\"band-name-location\">\n<span class=\"title\">Hoot &amp; Co</span>\n<span class=\"location secondaryText\">Lyon, France</span></p><ol id=\"music-grid\" data-client-items=\"" +
         "[{&quot;type&quot;:&quot;album&quot;,&quot;id&quot;:3,&quot;page_url&quot;:&quot;/album/three&quot;,&quot;title&quot;:&quot;Three&quot;," +
         "&quot;artist&quot;:null,&quot;art_id&quot;:33},{&quot;type&quot;:&quot;album&quot;,&quot;page_url&quot;:&quot;/album/one&quot;,&quot;title&quot;:&quot;One&quot;}]\">" +
         "<li data-item-id=\"album-1\" class=\"music-grid-item square first-four\"><a href=\"/album/one\"><div class=\"art\">" +
@@ -251,6 +252,11 @@ public class ModelTest {
     assertEquals("https://f4.bcbits.com/img/a0000000022_10.jpg", page.results.get(1).artworkUrl);
     assertEquals("Three", page.results.get(2).title);
     assertEquals("Hoot & Co", page.results.get(2).artist);
+    final BandPage band = BandPage.fromJson(page.band.toJson());
+    assertEquals("Hoot & Co", band.name);
+    assertEquals("Lyon, France", band.location);
+    assertEquals("label.example", band.getAddress());
+    assertEquals("https://f4.bcbits.com/img/0027990185_7.jpg", Release.resize(band.imageUrl, 7));
   }
 
   @Test
