@@ -106,6 +106,36 @@ public class ModelTest {
   }
 
   @Test
+  public void correctedNames() throws Exception {
+    Release release = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "Rain", 100, true), track(2, 2, "Guest", "Sun", 100, true)));
+    // For the release only
+    release.rename("Suite (Deluxe)", false, false);
+    release.setArtist("Duo", false);
+    release = release.copy();
+    assertEquals("Suite (Deluxe)", release.getAlbum());
+    assertEquals("Suite", Listen.of(release, release.tracks.get(0)).album);
+    assertEquals("Solo", Listen.of(release, release.tracks.get(0)).artist);
+    assertEquals("Duo", Listen.of(release, release.tracks.get(0)).albumArtist);
+    assertEquals("Guest", release.tracks.get(1).artist);
+    // For all tracks
+    release.rename("Suite II", false, true);
+    release.setArtist("Trio", true);
+    release = release.copy();
+    assertEquals("Suite II", Listen.of(release, release.tracks.get(1)).album);
+    assertEquals("Trio", Listen.of(release, release.tracks.get(1)).artist);
+    // One track, then back to the release's
+    release.setAlbum(release.tracks.get(0), "");
+    release = release.copy();
+    assertEquals("", Listen.of(release, release.tracks.get(0)).album);
+    release.setAlbum(release.tracks.get(0), "Suite II");
+    release.rename("Suite II", true, false);
+    assertEquals("Suite II", release.getAlbum(release.tracks.get(0)));
+    release.rename("Suite II", true, true);
+    assertEquals("", release.getAlbum(release.tracks.get(0)));
+  }
+
+  @Test
   public void correctedTagsSurviveRefresh() throws Exception {
     final Release first = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
       track(1, 1, null, "Rain", 100, false)));

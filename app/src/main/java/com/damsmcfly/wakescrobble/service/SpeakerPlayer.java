@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -171,6 +172,27 @@ final class SpeakerPlayer extends SimpleBasePlayer {
     }
     if (!wasEmpty && (addIndex <= index)) {
       index += mediaItems.size();
+    }
+    return Futures.immediateVoidFuture();
+  }
+
+  // Tags corrected: same streams, so the music goes on
+  @Override
+  @NonNull
+  protected ListenableFuture<?> handleReplaceMediaItems(int fromIndex, int toIndex, @NonNull List<MediaItem> mediaItems) {
+    boolean isSame = (mediaItems.size() == toIndex - fromIndex);
+    for (int i = 0; isSame && (i < mediaItems.size()); i++) {
+      isSame = Objects.equals(playlist.get(fromIndex + i).mediaItem.localConfiguration, mediaItems.get(i).localConfiguration);
+    }
+    if (!isSame) {
+      return super.handleReplaceMediaItems(fromIndex, toIndex, mediaItems);
+    }
+    for (int i = 0; i < mediaItems.size(); i++) {
+      final MediaItem mediaItem = mediaItems.get(i);
+      playlist.set(fromIndex + i, playlist.get(fromIndex + i).buildUpon()
+        .setMediaItem(mediaItem)
+        .setMediaMetadata(mediaItem.mediaMetadata)
+        .build());
     }
     return Futures.immediateVoidFuture();
   }

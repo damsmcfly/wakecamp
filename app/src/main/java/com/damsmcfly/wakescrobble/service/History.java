@@ -72,6 +72,11 @@ public final class History {
   }
 
   // The listen sent may be a copy, read from the waiting list
+  // A listen it holds was corrected
+  synchronized void update() {
+    changed();
+  }
+
   synchronized void setScrobbled(@NonNull Listen sent, @NonNull String service) {
     for (final Listen listen : listens) {
       if ((listen.startedAt == sent.startedAt) && listen.title.equals(sent.title) && !listen.scrobbledTo.contains(service)) {

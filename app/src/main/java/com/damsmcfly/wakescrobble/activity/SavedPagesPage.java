@@ -16,10 +16,11 @@ import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.SavedPages;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.List;
 
-// Saved artists and labels; tapped, one lists its releases; a right swipe deletes
+// Saved artists and labels, A to Z; tapped, one lists its releases; a right swipe deletes
 class SavedPagesPage extends Page {
   private final List<BandPage> bands = new ArrayList<>();
   private final RecyclerView.Adapter<RowHolder> adapter = new RecyclerView.Adapter<RowHolder>() {
@@ -68,6 +69,10 @@ class SavedPagesPage extends Page {
   void onShow() {
     bands.clear();
     bands.addAll(SavedPages.getInstance(activity).getAll());
+    // A to Z, whatever the case and accents
+    final Collator collator = Collator.getInstance();
+    collator.setStrength(Collator.PRIMARY);
+    bands.sort((a, b) -> collator.compare(a.name, b.name));
     adapter.notifyDataSetChanged();
     view.findViewById(R.id.library_empty_text_view).setVisibility(bands.isEmpty() ? View.VISIBLE : View.GONE);
   }

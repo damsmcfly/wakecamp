@@ -38,6 +38,40 @@ public final class Release {
     return isSingle ? "" : title;
   }
 
+  // Album tag of a track
+  public String getAlbum(Track track) {
+    return (track.album == null) ? getAlbum() : track.album;
+  }
+
+  // Corrected by the user. Otherwise than for all tracks, those keep the album tag they had.
+  public void rename(String newTitle, boolean isNowSingle, boolean isForTracks) {
+    for (final Track track : tracks) {
+      track.album = isForTracks ? null : getAlbum(track);
+    }
+    title = newTitle;
+    isSingle = isNowSingle;
+    for (final Track track : tracks) {
+      setAlbum(track, getAlbum(track));
+    }
+  }
+
+  // Corrected by the user, for the release and maybe all its tracks
+  public void setArtist(String newArtist, boolean isForTracks) {
+    for (final Track track : tracks) {
+      if (isForTracks) {
+        track.artist = newArtist;
+      } else if (track.artist.isEmpty()) {
+        track.artist = artist;
+      }
+    }
+    artist = newArtist;
+  }
+
+  // Follows the release if it is the same
+  public void setAlbum(Track track, String album) {
+    track.album = album.equals(getAlbum()) ? null : album;
+  }
+
   // Tracks Bandcamp streams for free
   public List<Track> getPlayable() {
     final List<Track> playable = new ArrayList<>();

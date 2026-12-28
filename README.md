@@ -6,6 +6,7 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 
 - **Search**: the page of an artist or label, by name (`smuv`) or link; the link of a release; or a combination of genres, by sales, date or at random
 - **Pages and library**: save artists, labels and releases; swipe right to delete
+- **Playlist**: a release opens as a playlist; tap a track to play it, queue whole releases from the library
 - **Your choice**: choose one or more releases of the library; each alarm plays the next one, or shuffles them
 - **Random**: or let each alarm pick a new release from a search
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled

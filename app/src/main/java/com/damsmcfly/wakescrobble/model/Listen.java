@@ -37,11 +37,23 @@ public final class Listen {
   public boolean isForLastFm;
   public boolean isForListenBrainz;
 
+  // Corrected while it plays
+  public void setTags(Listen other) {
+    artist = other.artist;
+    title = other.title;
+    album = other.album;
+    albumArtist = other.albumArtist;
+  }
+
+  public boolean hasSameTags(Listen other) {
+    return artist.equals(other.artist) && title.equals(other.title) && album.equals(other.album) && albumArtist.equals(other.albumArtist);
+  }
+
   public static Listen of(Release release, Track track) {
     final Listen listen = new Listen();
     listen.artist = track.artist.isEmpty() ? release.artist : track.artist;
     listen.title = track.title;
-    listen.album = release.getAlbum();
+    listen.album = release.getAlbum(track);
     listen.albumArtist = release.artist;
     listen.number = track.number;
     listen.duration = track.duration;

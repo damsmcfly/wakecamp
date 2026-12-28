@@ -20,7 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// Releases with a cover to play them, and a button: to save them (search, pages) or to wake up to them (library)
+// Releases with a cover to play them, and buttons: to save them (search, pages), or to queue them,
+// play them and wake up to them (library)
 class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
   @NonNull
   private final Listener listener;
@@ -84,6 +85,8 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
 
     void onPlay(@NonNull String url);
 
+    void onQueue(@NonNull Row row);
+
     // Button at the end of the row
     void onAction(@NonNull Row row);
   }
@@ -100,6 +103,11 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
     final int icon;
     final int description;
     final int color;
+
+    // Row of the library
+    boolean isForAlarm() {
+      return (this == ALARM_OFF) || (this == ALARM_ON);
+    }
 
     Action(int icon, int description, int color) {
       this.icon = icon;
@@ -146,6 +154,8 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
     private final TextView titleTextView;
     private final TextView artistTextView;
     private final TextView detailsTextView;
+    private final View queueButton;
+    private final View playButton;
     private final ImageButton actionButton;
 
     ViewHolder(@NonNull View view) {
@@ -155,6 +165,8 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
       titleTextView = view.findViewById(R.id.row_title);
       artistTextView = view.findViewById(R.id.row_artist);
       detailsTextView = view.findViewById(R.id.row_details);
+      queueButton = view.findViewById(R.id.row_queue_button);
+      playButton = view.findViewById(R.id.row_play_button);
       actionButton = view.findViewById(R.id.row_action);
     }
 
@@ -164,7 +176,13 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
       artistTextView.setText(row.artist);
       detailsTextView.setText(row.details);
       detailsTextView.setVisibility(row.details.isEmpty() ? View.GONE : View.VISIBLE);
-      playView.setVisibility(row.isPlayable ? View.VISIBLE : View.GONE);
+      final boolean isLibrary = row.action.isForAlarm();
+      queueButton.setVisibility(isLibrary ? View.VISIBLE : View.GONE);
+      playButton.setVisibility(isLibrary ? View.VISIBLE : View.GONE);
+      queueButton.setOnClickListener(v -> listener.onQueue(row));
+      playButton.setOnClickListener(v -> listener.onPlay(row.url));
+      // Not twice
+      playView.setVisibility((row.isPlayable && !isLibrary) ? View.VISIBLE : View.GONE);
       coverImageView.setOnClickListener(row.isPlayable ? v -> listener.onPlay(row.url) : null);
       coverImageView.setClickable(row.isPlayable);
       final boolean isDimmed = (row.action == Action.SAVING) || (row.action == Action.ALARM_OFF);

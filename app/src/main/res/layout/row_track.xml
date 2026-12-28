@@ -1,40 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Number, title, duration (plays) | pencil (corrects the tags) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="10dp"
-    android:orientation="horizontal">
-
-    <TextView
-        android:id="@+id/track_number"
-        android:layout_width="32dp"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:textColor="@color/text"
-        android:textSize="15sp" />
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="4dp">
 
     <LinearLayout
+        android:id="@+id/track_main"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="8dp">
 
-        <EditText
-            android:id="@+id/track_title"
-            style="@style/FormInput"
-            android:hint="@string/track_title"
-            android:inputType="text|textNoSuggestions"
-            android:saveEnabled="false"
-            android:textColor="@color/text" />
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="24dp">
 
-        <EditText
-            android:id="@+id/track_artist"
-            style="@style/FormInput"
-            android:layout_marginTop="4dp"
-            android:hint="@string/artist"
-            android:inputType="text|textNoSuggestions"
-            android:saveEnabled="false"
-            android:textColor="@color/text" />
+            <TextView
+                android:id="@+id/track_number"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.7"
+                android:gravity="center"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <!-- Instead of the number of the current track -->
+            <ImageView
+                android:id="@+id/track_playing"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/track_playing"
+                android:src="@drawable/ic_equalizer_white_24dp"
+                android:visibility="gone"
+                app:tint="@color/accent_text" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/track_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/track_details"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:alpha="0.7"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/track_duration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:alpha="0.7"
+            android:textColor="@color/text"
+            android:textSize="13sp" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/track_edit_button"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:alpha="0.7"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/edit_track"
+        android:src="@drawable/ic_edit_white_24dp"
+        app:tint="@color/text" />
 
 </LinearLayout>

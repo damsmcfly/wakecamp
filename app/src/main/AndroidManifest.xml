@@ -46,12 +46,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".activity.ReleaseActivity"
-            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
-
         <!-- Ringing alarm, over the lock screen -->
         <activity
             android:name=".activity.AlarmRingingActivity"

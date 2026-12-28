@@ -176,6 +176,21 @@ public final class Scrobbler {
     }
   }
 
+  // Tags of the current track were corrected; too late once scrobbled. Main thread.
+  void onTags(@NonNull Listen corrected) {
+    if ((listen == null) || isScrobbled || listen.hasSameTags(corrected)) {
+      return;
+    }
+    listen.setTags(corrected);
+    if (listen.startedAt != 0) {
+      History.getInstance(context).update();
+    }
+    if (playingSince >= 0) {
+      final Listen current = listen;
+      executor.execute(() -> sendNowPlaying(current));
+    }
+  }
+
   // Playback started or stopped. Main thread.
   void onPlaying(boolean isPlaying) {
     if (isPlaying && (playingSince < 0)) {

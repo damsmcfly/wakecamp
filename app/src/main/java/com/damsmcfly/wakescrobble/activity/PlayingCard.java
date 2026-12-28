@@ -91,7 +91,7 @@ class PlayingCard {
   void setPlayer(@Nullable Player player) {
     final Listen listen = (player == null) ? null : toListen(player);
     final boolean isSame = (listen == null) ? (playing == null) :
-      ((playing != null) && listen.url.equals(playing.url) && listen.title.equals(playing.title));
+      ((playing != null) && listen.url.equals(playing.url) && listen.hasSameTags(playing));
     if (isSame) {
       return;
     }

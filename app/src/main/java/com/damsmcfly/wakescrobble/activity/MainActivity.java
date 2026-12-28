@@ -24,10 +24,12 @@ import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionError;
 import androidx.media3.session.SessionResult;
 import androidx.media3.session.SessionToken;
 
@@ -88,6 +90,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   private Page[] pages;
   // Opened from the Pages tab
   private BandReleasesPage bandReleasesPage;
+  // Opened from any list, over it
+  private ReleasePage releasePage;
+  private Page releaseParent;
   private int tab = 0;
   private boolean isVisible = false;
   private ViewGroup contentView;
@@ -145,6 +150,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     contentView = findViewById(R.id.content);
     pages = new Page[]{new SearchPage(this), new SavedPagesPage(this), new LibraryPage(this), new HistoryPage(this), new SpeakersPage(this)};
     bandReleasesPage = new BandReleasesPage(this);
+    releasePage = new ReleasePage(this);
     final Files files = new Files(this);
     menuPages.put(R.id.menu_alarm, new AlarmPage(this));
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
@@ -369,22 +375,47 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   @Override
   public void onOpen(@NonNull String url) {
-    startActivity(new Intent(this, ReleaseActivity.class).putExtra(ReleaseActivity.EXTRA_URL, url));
+    if (page != releasePage) {
+      releaseParent = page;
+    }
+    releasePage.setRelease(url);
+    setPage(releasePage);
   }
 
   @Override
   public void onPlay(@NonNull String url) {
+    play(url, 0);
+  }
+
+  @Override
+  public void onQueue(@NonNull ReleaseAdapter.Row row) {
+    queue(row.url, row.title);
+  }
+
+  // Whole release, after what is already there
+  void queue(@NonNull String url, @NonNull String title) {
+    if (controller != null) {
+      final Bundle args = new Bundle();
+      args.putString(PlayerService.EXTRA_URL, url);
+      controller.sendCustomCommand(new SessionCommand(PlayerService.COMMAND_QUEUE, Bundle.EMPTY), args);
+      tell(getString(R.string.release_queued, title));
+    }
+  }
+
+  // From this track, 0 for the first one
+  void play(@NonNull String url, long trackId) {
     if (controller == null) {
       return;
     }
     final Bundle args = new Bundle();
     args.putString(PlayerService.EXTRA_URL, url);
+    args.putLong(PlayerService.EXTRA_TRACK, trackId);
     final ListenableFuture<SessionResult> result =
       controller.sendCustomCommand(new SessionCommand(PlayerService.COMMAND_PLAY, Bundle.EMPTY), args);
     result.addListener(() -> {
       try {
         if ((result.get().resultCode != SessionResult.RESULT_SUCCESS) && isVisible) {
-          tell(getString(R.string.play_failed));
+          tell(getString((result.get().resultCode == SessionError.ERROR_NOT_SUPPORTED) ? R.string.no_stream : R.string.play_failed));
         }
       } catch (Exception exception) {
         Log.d(LOG_TAG, "No result", exception);
@@ -468,9 +499,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   private void showPage() {
     page.onShow();
+    final Page shown = (page == releasePage) ? releaseParent : page;
     // Pages and library: once there is something in them, or while they are open (undo)
     for (int i = 0; i < TABS.length; i++) {
-      final boolean isCurrent = (page == pages[i]) || ((i == TAB_PAGES) && (page == bandReleasesPage));
+      final boolean isCurrent = (shown == pages[i]) || ((i == TAB_PAGES) && (shown == bandReleasesPage));
       final boolean isEmpty = ((i == TAB_PAGES) && SavedPages.getInstance(this).getAll().isEmpty()) ||
         ((i == TAB_LIBRARY) && Library.getInstance(this).getAll().isEmpty());
       final View item = findViewById(TABS[i]);
@@ -485,6 +517,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       drawerLayout.closeDrawer(GravityCompat.START);
     } else if (playingCard.isShowing()) {
       playingCard.hide();
+    } else if (page == releasePage) {
+      setPage(releaseParent);
     } else {
       setTab(tab);
     }
@@ -503,6 +537,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     final boolean isShown = (controller != null) && (controller.getMediaItemCount() > 0);
     playerView.setVisibility(isShown ? View.VISIBLE : View.GONE);
     playingCard.setPlayer(isShown ? controller : null);
+    final MediaItem mediaItem = isShown ? controller.getCurrentMediaItem() : null;
+    releasePage.setPlaying((mediaItem == null) ? "" : mediaItem.mediaId);
     if (!isShown) {
       return;
     }
