@@ -7,10 +7,12 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -48,6 +50,20 @@ final class UiUtils {
         WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
       v.setPadding(left + insets.left, top + insets.top, right + insets.right, bottom + insets.bottom);
       return WindowInsetsCompat.CONSUMED;
+    });
+  }
+
+  // Start icon next to the centered text; Android leaves it at the edge
+  static void centerIcon(@NonNull TextView button) {
+    button.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+      final Drawable icon = button.getCompoundDrawablesRelative()[0];
+      final int content = icon.getIntrinsicWidth() + button.getCompoundDrawablePadding() +
+        (int) Math.ceil(button.getPaint().measureText(button.getText().toString()));
+      final int padding = Math.max(0, (right - left - content) / 2 - 1);
+      if (padding != button.getPaddingStart()) {
+        // Not during the layout
+        button.post(() -> button.setPaddingRelative(padding, 0, padding, 0));
+      }
     });
   }
 

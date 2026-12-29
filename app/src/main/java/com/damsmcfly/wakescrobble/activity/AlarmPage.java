@@ -87,6 +87,8 @@ class AlarmPage extends Page {
     nextTextView = view.findViewById(R.id.next_alarm_text_view);
     musicTextView = view.findViewById(R.id.alarm_music_text_view);
     sourceRadioGroup = view.findViewById(R.id.source_radio_group);
+    UiUtils.centerIcon(view.findViewById(R.id.source_playlist_radio_button));
+    UiUtils.centerIcon(view.findViewById(R.id.source_search_radio_button));
     orderRadioGroup = view.findViewById(R.id.order_radio_group);
     playlistSpinner = view.findViewById(R.id.alarm_playlist_spinner);
     randomSpinner = view.findViewById(R.id.alarm_random_spinner);

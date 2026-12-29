@@ -52,23 +52,19 @@
             <RadioButton
                 android:id="@+id/source_playlist_radio_button"
                 style="@style/SegmentButton"
-                android:layout_height="64dp"
-                android:drawableTop="@drawable/ic_queue_24dp"
-                android:drawablePadding="2dp"
+                android:drawableStart="@drawable/ic_queue_24dp"
+                android:drawablePadding="8dp"
                 android:drawableTint="@color/segment_text"
-                android:paddingTop="8dp"
-                android:paddingBottom="6dp"
+                android:singleLine="true"
                 android:text="@string/source_playlist" />
 
             <RadioButton
                 android:id="@+id/source_search_radio_button"
                 style="@style/SegmentButton"
-                android:layout_height="64dp"
-                android:drawableTop="@drawable/ic_dice_24dp"
-                android:drawablePadding="2dp"
+                android:drawableStart="@drawable/ic_dice_24dp"
+                android:drawablePadding="8dp"
                 android:drawableTint="@color/segment_text"
-                android:paddingTop="8dp"
-                android:paddingBottom="6dp"
+                android:singleLine="true"
                 android:text="@string/source_search" />
         </RadioGroup>
 
