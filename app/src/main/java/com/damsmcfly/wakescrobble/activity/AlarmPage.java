@@ -213,7 +213,7 @@ class AlarmPage extends Page {
     final List<SearchQuery> queries = new ArrayList<>();
     final List<String> labels = new ArrayList<>();
     queries.add(new SearchQuery());
-    labels.add(activity.getString(R.string.random_library));
+    labels.add(activity.getString(R.string.title_library));
     for (final BandPage page : SavedPages.getInstance(activity).getSorted()) {
       queries.add(page.toQuery());
       labels.add(page.name);
@@ -307,6 +307,7 @@ class AlarmPage extends Page {
     final String text;
     // A one-time alarm turns itself off
     onSwitch.setChecked(settings.isOn());
+    view.findViewById(R.id.days_hint_text_view).setVisibility((settings.getDays() == 0) ? View.VISIBLE : View.GONE);
     if (settings.isOn()) {
       final Calendar next = settings.getNext();
       final String nextTime = DateFormat.getTimeFormat(activity).format(next.getTime());

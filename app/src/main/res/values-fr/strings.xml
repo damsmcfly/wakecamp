@@ -18,7 +18,7 @@
     <string name="order_turn">Tour à tour</string>
     <string name="order_random">Mélangés</string>
     <string name="heading_days">Répéter le</string>
-    <string name="days_hint">Aucun jour : sonne une seule fois.</string>
+    <string name="days_hint">Aucun jour choisi : sonne la prochaine fois que l\'horloge atteint cette heure</string>
     <string name="heading_snooze">Répétition (min)</string>
     <string name="heading_fade">Fondu (s)</string>
     <string name="try_now">Sonner maintenant</string>
@@ -208,7 +208,6 @@
     <string name="my_music_text">Seulement pour la musique dont vous avez les droits : vos groupes, votre label.\n\nLes albums de cette page que vous enregistrez dans Bibliothèque seront gardés dans le dossier Music/wakescrobble du téléphone, pour être lus hors ligne. Ils sont lus depuis Bandcamp hors données mobiles, quand l\'application est ouverte.\n\nSupprimer un album de Bibliothèque, ou désactiver cette option, supprime ses fichiers.\n\nAndroid peut ensuite demander l\'accès aux fichiers audio : cela permet à l\'application de retrouver ses fichiers après une réinstallation.</string>
     <string name="offline">%1$s · hors ligne</string>
     <string name="offline_part">%1$s · %2$d hors ligne</string>
-    <string name="random_library">Ma bibliothèque</string>
     <string name="random_tags">Tags : %1$s</string>
     <string name="alarm_no_release">Votre bibliothèque est vide. Dans Recherche, enregistrez des albums avec la disquette.</string>
     <string name="track_position">Position dans le titre</string>

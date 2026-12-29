@@ -10,8 +10,8 @@ android {
         applicationId = 'com.damsmcfly.wakescrobble'
         minSdk = 26
         targetSdk = 37
-        versionCode = 18
-        versionName = '0.9.6'
+        versionCode = 19
+        versionName = '0.9.7'
     }
 
     // Release key: given by the build machine (GitHub secrets), never stored in the repository

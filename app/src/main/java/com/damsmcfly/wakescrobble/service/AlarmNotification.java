@@ -91,6 +91,6 @@ public final class AlarmNotification {
     final SearchQuery query = settings.getQuery();
     final BandPage page = SavedPages.getInstance(context).get(query.url);
     return context.getString(R.string.random_from,
-      query.isEmpty() ? context.getString(R.string.random_library) : (page == null) ? query.getLabel() : page.name);
+      query.isEmpty() ? context.getString(R.string.title_library) : (page == null) ? query.getLabel() : page.name);
   }
 }

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Everything fits on a small screen, see FitScrollView -->
+<com.damsmcfly.wakescrobble.activity.FitScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -8,20 +10,25 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="8dp">
 
         <!-- Tapped, opens the clock dial -->
         <TextView
             android:id="@+id/alarm_time_text_view"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="240dp"
+            android:layout_height="80dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="8dp"
             android:background="?attr/selectableItemBackground"
             android:fontFamily="sans-serif-light"
-            android:paddingHorizontal="16dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:textColor="@color/accent_text"
-            android:textSize="64sp" />
+            android:textSize="64sp"
+            app:autoSizeMaxTextSize="64sp"
+            app:autoSizeMinTextSize="24sp"
+            app:autoSizeTextType="uniform" />
 
         <TextView
             android:id="@+id/next_alarm_text_view"
@@ -132,9 +139,12 @@
             <ToggleButton style="@style/DayToggleButton" />
         </LinearLayout>
 
+        <!-- Only when no day is selected -->
         <TextView
+            android:id="@+id/days_hint_text_view"
             style="@style/SettingsHint"
-            android:text="@string/days_hint" />
+            android:text="@string/days_hint"
+            android:visibility="gone" />
 
         <!-- Snooze and fade-in, side by side (labels set in code) -->
         <LinearLayout
@@ -206,7 +216,7 @@
             android:id="@+id/try_button"
             style="@style/OutlineButton"
             android:layout_width="match_parent"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:text="@string/try_now" />
 
         <TextView
@@ -215,4 +225,4 @@
 
     </LinearLayout>
 
-</ScrollView>
+</com.damsmcfly.wakescrobble.activity.FitScrollView>
