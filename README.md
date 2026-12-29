@@ -9,7 +9,7 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 - **Playlists**: add releases, or the latest ones of an artist, with +; drag tracks to reorder them, swipe right to delete
 - **Your own music offline**: on the page of your band or label, switch on *My music*; its releases saved in the library are kept in `Music/wakescrobble/artist/artist - date - release/01 - title.mp3`
 - **Wake up to a playlist**: in turn or shuffled, each alarm goes on from the last track
-- **Random**: or let each alarm pick a new release from a search
+- **Random**: or let each alarm pick a release from the library, a saved page, or the latest tags searched
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled
 - **Scrobbling**: Last.fm and ListenBrainz (official or compatible server), by Last.fm's rules (half the track, or 4 minutes); without connection, scrobbles wait and are sent later
 - **A real alarm**: full screen over the lock screen, snooze, fade-in, repeat days; survives reboots; the phone's alarm sound takes over if no music plays within 30 seconds

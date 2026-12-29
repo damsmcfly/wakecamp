@@ -375,14 +375,6 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     openPage(bandReleasesPage);
   }
 
-  // Each alarm picks one of these
-  void setRandomAlarm(@NonNull SearchQuery query, @NonNull List<SearchResult> results) {
-    final AlarmSettings settings = new AlarmSettings(this);
-    settings.setQuery(query, results);
-    settings.setSource(AlarmSettings.SOURCE_SEARCH);
-    tell(getString(query.url.isEmpty() ? R.string.search_random_set : R.string.search_random_page_set, query.getLabel()));
-  }
-
   void tellWithUndo(@NonNull String message, @NonNull Runnable undo) {
     newSnackbar(message, Snackbar.LENGTH_LONG).setAction(R.string.undo, v -> undo.run()).show();
   }

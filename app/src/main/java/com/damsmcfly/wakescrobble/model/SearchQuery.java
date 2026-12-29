@@ -65,6 +65,11 @@ public final class SearchQuery {
     return tags.isEmpty() && url.isEmpty();
   }
 
+  // Same page or same tags, whatever the order of the results
+  public boolean isSame(SearchQuery other) {
+    return url.equals(other.url) && getLabel().equals(other.getLabel());
+  }
+
   public SearchQuery with(String newSort) {
     final SearchQuery query = new SearchQuery();
     query.tags.addAll(tags);

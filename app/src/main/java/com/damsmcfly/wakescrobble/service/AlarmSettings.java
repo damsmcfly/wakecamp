@@ -21,7 +21,7 @@ import java.util.List;
 
 // What the alarm plays and when, as set on the alarm page
 public final class AlarmSettings {
-  // Music: a random release from a search, or a playlist
+  // Music: a random release (see getQuery), or a playlist
   public static final int SOURCE_SEARCH = 1;
   public static final int SOURCE_PLAYLIST = 2;
   // Up to 0.7: releases chosen in the library
@@ -39,6 +39,7 @@ public final class AlarmSettings {
   private static final String KEY_PLAYLIST = "playlist";
   private static final String KEY_SHUFFLE = "shuffle";
   private static final String KEY_QUERY = "query";
+  private static final String KEY_TAG_QUERY = "tag_query";
   private static final String KEY_RESERVE = "reserve";
   private static final String KEY_LAST_URL = "last_url";
   static final String[] SAVED_KEYS = {
@@ -158,21 +159,36 @@ public final class AlarmSettings {
     preferences.edit().putBoolean(KEY_SHUFFLE, isShuffle).apply();
   }
 
+  // Where random releases come from: a page, tags, or the library if it is empty
   @NonNull
   public SearchQuery getQuery() {
     return SearchQuery.fromJson(preferences.getString(KEY_QUERY, "{}"));
   }
 
-  // The results already found are kept, in case the search fails when the alarm rings
-  public void setQuery(@NonNull SearchQuery query, @NonNull List<SearchResult> results) {
+  // Also becomes the source
+  public void setQuery(@NonNull SearchQuery query) {
     try {
-      preferences.edit().putString(KEY_QUERY, query.toJson()).apply();
-      setReserve(results);
+      preferences.edit().putString(KEY_QUERY, query.toJson()).putInt(KEY_SOURCE, SOURCE_SEARCH).remove(KEY_RESERVE).apply();
     } catch (JSONException exception) {
       Log.e(LOG_TAG, "Search could not be saved", exception);
     }
   }
 
+  // Latest search by tags, proposed for random releases; empty if there is none
+  @NonNull
+  public SearchQuery getTagQuery() {
+    return SearchQuery.fromJson(preferences.getString(KEY_TAG_QUERY, "{}"));
+  }
+
+  public void setTagQuery(@NonNull SearchQuery query) {
+    try {
+      preferences.edit().putString(KEY_TAG_QUERY, query.toJson()).apply();
+    } catch (JSONException exception) {
+      Log.e(LOG_TAG, "Tags could not be saved", exception);
+    }
+  }
+
+  // Results kept in case the search fails when the alarm rings
   void setReserve(@NonNull List<SearchResult> results) {
     final JSONArray urls = new JSONArray();
     for (final SearchResult result : results) {

@@ -18,7 +18,6 @@ import com.damsmcfly.wakescrobble.model.SearchResult;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.SavedPages;
 
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,11 +72,7 @@ class SavedPagesPage extends Page {
   @Override
   void onShow() {
     bands.clear();
-    bands.addAll(SavedPages.getInstance(activity).getAll());
-    // A to Z, whatever the case and accents
-    final Collator collator = Collator.getInstance();
-    collator.setStrength(Collator.PRIMARY);
-    bands.sort((a, b) -> collator.compare(a.name, b.name));
+    bands.addAll(SavedPages.getInstance(activity).getSorted());
     adapter.notifyDataSetChanged();
     view.findViewById(R.id.library_empty_text_view).setVisibility(bands.isEmpty() ? View.VISIBLE : View.GONE);
   }

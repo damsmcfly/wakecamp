@@ -130,14 +130,6 @@
             android:layout_marginEnd="8dp"
             android:text="@string/more"
             android:visibility="gone" />
-
-        <Button
-            android:id="@+id/random_button"
-            style="@style/FormButton"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:text="@string/random_alarm"
-            android:visibility="gone" />
     </LinearLayout>
 
 </LinearLayout>

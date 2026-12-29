@@ -18,6 +18,7 @@ import org.json.JSONException;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -64,6 +65,16 @@ public final class SavedPages {
   @NonNull
   public synchronized List<BandPage> getAll() {
     return new ArrayList<>(pages);
+  }
+
+  // A to Z, whatever the case and accents
+  @NonNull
+  public List<BandPage> getSorted() {
+    final List<BandPage> sorted = getAll();
+    final Collator collator = Collator.getInstance();
+    collator.setStrength(Collator.PRIMARY);
+    sorted.sort((a, b) -> collator.compare(a.name, b.name));
+    return sorted;
   }
 
   public synchronized boolean contains(@NonNull String url) {

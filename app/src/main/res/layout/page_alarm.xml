@@ -78,6 +78,13 @@
             android:layout_marginHorizontal="3dp"
             android:layout_marginTop="8dp" />
 
+        <!-- Where random releases come from -->
+        <Spinner
+            android:id="@+id/alarm_random_spinner"
+            style="@style/FormDropdown"
+            android:layout_marginHorizontal="3dp"
+            android:layout_marginTop="8dp" />
+
         <TextView
             android:id="@+id/alarm_music_text_view"
             android:layout_width="match_parent"

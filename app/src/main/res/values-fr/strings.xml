@@ -17,8 +17,6 @@
     <string name="source_search">Au hasard</string>
     <string name="order_turn">Tour à tour</string>
     <string name="order_random">Mélangés</string>
-    <string name="alarm_no_search">Aucune recherche choisie. Dans Recherche, choisissez une page ou des genres, puis touchez « Réveil au hasard ».</string>
-    <string name="alarm_random_from">Un album au hasard avec les tags %1$s, différent à chaque fois</string>
     <string name="heading_days">Répéter le</string>
     <string name="days_hint">Aucun jour : sonne une seule fois.</string>
     <string name="heading_snooze">Répétition (min)</string>
@@ -52,8 +50,6 @@
     <string name="searching">Recherche…</string>
     <string name="search_failed">Échec de la recherche : %1$s</string>
     <string name="search_nothing">Aucun album n\'a tous ces genres. Retirez-en un pour en trouver.</string>
-    <string name="random_alarm">Réveil au hasard</string>
-    <string name="search_random_set">L\'alarme jouera un album au hasard avec les tags %1$s.</string>
     <string name="no_stream">Pas d\'écoute gratuite sur Bandcamp</string>
     <string name="play_failed">Cet album n\'a pas pu être lu.</string>
     <string name="save_failed">Cet album n\'a pas pu être lu sur Bandcamp.</string>
@@ -94,8 +90,6 @@
     <string name="bandcamp_note">wakescrobble n\'est ni fait par Bandcamp, ni lié à Bandcamp. L\'application joue les écoutes gratuites de bandcamp.com. Si un réveil vous plaît, achetez-le là-bas : cela rémunère les artistes.</string>
     <string name="link_not_supported">Tapez un nom sans espaces, comme dans smuv.bandcamp.com, ou collez le lien d\'un artiste, d\'un label ou d\'un album.</string>
     <string name="page_failed">Aucun album n\'a pu être lu sur %1$s</string>
-    <string name="search_random_page_set">L\'alarme jouera un album au hasard de %1$s.</string>
-    <string name="alarm_random_page">Un album au hasard de %1$s, différent à chaque fois</string>
     <string name="menu">Menu</string>
     <string name="back">Retour</string>
     <string name="undo">Annuler</string>
@@ -180,7 +174,6 @@
     <string name="page_saved">« %1$s » est dans Pages</string>
     <string name="deleted">« %1$s » supprimé</string>
     <string name="retry">Réessayer</string>
-    <string name="random_alarm_page">Réveil au hasard depuis cette page</string>
     <string name="title_release">Album</string>
     <string name="edit">Corriger %1$s</string>
     <string name="edit_release">Nom de l\'album</string>
@@ -215,6 +208,11 @@
     <string name="my_music_text">Seulement pour la musique dont vous avez les droits : vos groupes, votre label.\n\nLes albums de cette page que vous enregistrez dans Bibliothèque seront gardés dans le dossier Music/wakescrobble du téléphone, pour être lus hors ligne. Ils sont lus depuis Bandcamp hors données mobiles, quand l\'application est ouverte.\n\nSupprimer un album de Bibliothèque, ou désactiver cette option, supprime ses fichiers.\n\nAndroid peut ensuite demander l\'accès aux fichiers audio : cela permet à l\'application de retrouver ses fichiers après une réinstallation.</string>
     <string name="offline">%1$s · hors ligne</string>
     <string name="offline_part">%1$s · %2$d hors ligne</string>
+    <string name="alarm_random">Un album au hasard, différent à chaque fois</string>
+    <string name="alarm_random_more">Un album au hasard, différent à chaque fois. Enregistrez des pages, ou cherchez par tags, pour les avoir dans cette liste.</string>
+    <string name="random_library">Ma bibliothèque</string>
+    <string name="random_tags">Tags : %1$s</string>
+    <string name="alarm_no_release">Votre bibliothèque est vide. Dans Recherche, enregistrez des albums avec la disquette.</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

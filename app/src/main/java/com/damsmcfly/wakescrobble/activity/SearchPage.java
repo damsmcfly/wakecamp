@@ -25,6 +25,7 @@ import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.model.SearchQuery;
 import com.damsmcfly.wakescrobble.model.SearchResult;
 import com.damsmcfly.wakescrobble.model.Tag;
+import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Bandcamp;
 import com.damsmcfly.wakescrobble.service.SavedPages;
 
@@ -54,7 +55,6 @@ class SearchPage extends Page {
   private final View sortRadioGroup;
   private final TextView statusTextView;
   private final Button moreButton;
-  private final Button randomButton;
   private final RecyclerView recyclerView;
   private final ReleaseAdapter adapter;
   private final View bandLayout;
@@ -74,7 +74,6 @@ class SearchPage extends Page {
     tagsScrollView = view.findViewById(R.id.tags_scroll_view);
     statusTextView = view.findViewById(R.id.search_status_text_view);
     moreButton = view.findViewById(R.id.more_button);
-    randomButton = view.findViewById(R.id.random_button);
     modeRadioGroup.check(R.id.mode_search_radio_button);
     modeRadioGroup.setOnCheckedChangeListener((group, checkedId) -> {
       activity.hideKeyboard(inputEditText);
@@ -119,7 +118,6 @@ class SearchPage extends Page {
     recyclerView.setAdapter(adapter);
     bandLayout = view.findViewById(R.id.search_band_layout);
     moreButton.setOnClickListener(v -> load(search, search.cursor));
-    randomButton.setOnClickListener(v -> activity.setRandomAlarm(search.query, search.results));
   }
 
   @Override
@@ -160,6 +158,10 @@ class SearchPage extends Page {
     started.band = null;
     started.cursor = "";
     started.status = "";
+    if ((started == tagSearch) && !tagSearch.query.isEmpty()) {
+      // Proposed for the alarm
+      new AlarmSettings(activity).setTagQuery(tagSearch.query);
+    }
     scrollToTop();
     if (started.query.isEmpty()) {
       show();
@@ -214,11 +216,6 @@ class SearchPage extends Page {
     statusTextView.setText(!search.query.isEmpty() ? search.status : activity.getString(isTags ? R.string.tags_help : R.string.search_help));
     moreButton.setVisibility((search.cursor.isEmpty() || search.results.isEmpty()) ? View.GONE : View.VISIBLE);
     moreButton.setEnabled(!search.isLoading);
-    boolean isPlayable = false;
-    for (final SearchResult result : search.results) {
-      isPlayable |= result.isPlayable;
-    }
-    randomButton.setVisibility(isPlayable ? View.VISIBLE : View.GONE);
     showBand();
     adapter.setRows(activity.toRows(search.results));
   }

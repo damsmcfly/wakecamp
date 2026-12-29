@@ -28,13 +28,22 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.widget.SwitchCompat;
 
 import com.damsmcfly.wakescrobble.R;
+import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.model.Playlist;
+import com.damsmcfly.wakescrobble.model.SearchQuery;
+import com.damsmcfly.wakescrobble.service.AlarmPicker;
 import com.damsmcfly.wakescrobble.service.AlarmScheduler;
 import com.damsmcfly.wakescrobble.service.AlarmService;
 import com.damsmcfly.wakescrobble.service.AlarmSettings;
+import com.damsmcfly.wakescrobble.service.Library;
 import com.damsmcfly.wakescrobble.service.Playlists;
+import com.damsmcfly.wakescrobble.service.SavedPages;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
@@ -55,6 +64,8 @@ class AlarmPage extends Page {
   private final TextView musicTextView;
   private final RadioGroup sourceRadioGroup;
   private final Spinner playlistSpinner;
+  private final Spinner randomSpinner;
+  private final ExecutorService executor = Executors.newSingleThreadExecutor();
   private final RadioGroup orderRadioGroup;
   private final SwitchCompat onSwitch;
   // Countdown kept right while the page is shown
@@ -77,6 +88,7 @@ class AlarmPage extends Page {
     sourceRadioGroup = view.findViewById(R.id.source_radio_group);
     orderRadioGroup = view.findViewById(R.id.order_radio_group);
     playlistSpinner = view.findViewById(R.id.alarm_playlist_spinner);
+    randomSpinner = view.findViewById(R.id.alarm_random_spinner);
     onSwitch = view.findViewById(R.id.alarm_on_switch);
     notificationLauncher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
       if (!isGranted) {
@@ -182,20 +194,64 @@ class AlarmPage extends Page {
       showMusic();
     });
     orderRadioGroup.setVisibility((count > 1) ? View.VISIBLE : View.GONE);
-    if (count == 0) {
-      final String label = settings.getQuery().getLabel();
-      musicTextView.setText(!isSearch ? activity.getString(R.string.alarm_no_track) :
-        label.isEmpty() ? activity.getString(R.string.alarm_no_search) :
-          activity.getString(settings.getQuery().url.isEmpty() ? R.string.alarm_random_from : R.string.alarm_random_page, label));
+    randomSpinner.setVisibility(isSearch ? View.VISIBLE : View.GONE);
+    final int randomCount = fillRandom();
+    if (!hasMusic(isSearch)) {
+      musicTextView.setText(isSearch ? R.string.alarm_no_release : R.string.alarm_no_track);
+    } else {
+      // How to get more choices, when there is only the library
+      musicTextView.setText((randomCount > 1) ? R.string.alarm_random : R.string.alarm_random_more);
     }
     musicTextView.setVisibility((count == 0) ? View.VISIBLE : View.GONE);
+  }
+
+  // Library, saved pages, latest tags; returns their number
+  private int fillRandom() {
+    final List<SearchQuery> queries = new ArrayList<>();
+    final List<String> labels = new ArrayList<>();
+    queries.add(new SearchQuery());
+    labels.add(activity.getString(R.string.random_library));
+    for (final BandPage page : SavedPages.getInstance(activity).getSorted()) {
+      queries.add(page.toQuery());
+      labels.add(page.name);
+    }
+    final SearchQuery tags = settings.getTagQuery();
+    if (!tags.isEmpty()) {
+      queries.add(tags);
+      labels.add(activity.getString(R.string.random_tags, tags.getLabel()));
+    }
+    final SearchQuery query = settings.getQuery();
+    int chosen = -1;
+    for (int i = 0; i < queries.size(); i++) {
+      chosen = ((chosen < 0) && queries.get(i).isSame(query)) ? i : chosen;
+    }
+    if (chosen < 0) {
+      // Other tags, or a page no longer saved: still used
+      chosen = queries.size();
+      queries.add(query);
+      labels.add(query.url.isEmpty() ? activity.getString(R.string.random_tags, query.getLabel()) : query.getLabel());
+    }
+    final int current = chosen;
+    Dropdown.fill(randomSpinner, labels, chosen, position -> {
+      if (position != current) {
+        settings.setQuery(queries.get(position));
+        executor.execute(() -> AlarmPicker.prepare(activity.getApplicationContext()));
+        showMusic();
+      }
+    });
+    return queries.size();
+  }
+
+  private boolean hasMusic(boolean isSearch) {
+    return isSearch ? (!settings.getQuery().isEmpty() || !Library.getInstance(activity).getAll().isEmpty()) :
+      !settings.getPlaylist(Playlists.getInstance(activity)).items.isEmpty();
   }
 
   // Tells the user if there is none
   private boolean hasMusic() {
     final boolean isSearch = (settings.getSource() == AlarmSettings.SOURCE_SEARCH);
-    if (isSearch ? settings.getQuery().isEmpty() : settings.getPlaylist(Playlists.getInstance(activity)).items.isEmpty()) {
-      activity.tell(activity.getString(isSearch ? R.string.alarm_no_search : R.string.alarm_no_track));
+    if (!hasMusic(isSearch)) {
+      activity.tell(activity.getString(isSearch ? R.string.alarm_no_release : R.string.alarm_no_track));
       return false;
     }
     return true;

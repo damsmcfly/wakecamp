@@ -40,7 +40,6 @@ class BandReleasesPage extends Page {
   private final RecyclerView recyclerView;
   private final TextView statusTextView;
   private final View retryButton;
-  private final View randomButton;
   private final SwitchCompat mineSwitch;
   @NonNull
   private final ActivityResultLauncher<String> filesLauncher;
@@ -76,12 +75,6 @@ class BandReleasesPage extends Page {
         setMine(false);
       }
     });
-    randomButton = view.findViewById(R.id.band_random_button);
-    randomButton.setOnClickListener(v -> {
-      if (band != null) {
-        activity.setRandomAlarm(band.toQuery(), results);
-      }
-    });
   }
 
   @Override
@@ -112,7 +105,6 @@ class BandReleasesPage extends Page {
     statusTextView.setText(activity.getResources().getQuantityString(
       R.plurals.search_count, results.size(), NumberFormat.getInstance().format(results.size())));
     retryButton.setVisibility(View.GONE);
-    randomButton.setVisibility(View.VISIBLE);
     // Maybe new ones
     if (isMine()) {
       setMine(true);
@@ -144,7 +136,6 @@ class BandReleasesPage extends Page {
     final int id = ++loadId;
     statusTextView.setText(R.string.loading);
     retryButton.setVisibility(View.GONE);
-    randomButton.setVisibility(View.GONE);
     onShow();
     executor.execute(() -> {
       List<SearchResult> loaded = null;
