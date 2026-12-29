@@ -49,12 +49,7 @@ class SavedPagesPage extends Page {
     final RecyclerView recyclerView = view.findViewById(R.id.library_recycler_view);
     recyclerView.setLayoutManager(new LinearLayoutManager(activity));
     recyclerView.setAdapter(adapter);
-    SwipeToDelete.attach(recyclerView, position -> {
-      final SavedPages savedPages = SavedPages.getInstance(activity);
-      final BandPage band = bands.get(position);
-      final int index = savedPages.remove(band.url);
-      activity.tellWithUndo(activity.getString(R.string.deleted, band.name), () -> savedPages.add(index, band));
-    });
+    SwipeToDelete.attach(recyclerView, position -> activity.removePage(bands.get(position).url));
   }
 
   // Row of an artist or label, also at the top of the search results

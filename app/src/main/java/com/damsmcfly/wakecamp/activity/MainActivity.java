@@ -536,6 +536,28 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   public void onAction(@NonNull ReleaseAdapter.Row row) {
     if (row.action == ReleaseAdapter.Action.SAVE) {
       save(row.url);
+    } else if (row.action == ReleaseAdapter.Action.SAVED) {
+      removeRelease(row.url);
+    }
+  }
+
+  // From the library
+  void removeRelease(@NonNull String url) {
+    final Library library = Library.getInstance(this);
+    final Release release = library.get(url);
+    if (release != null) {
+      final int index = library.remove(url);
+      tellWithUndo(getString(R.string.deleted, release.title), () -> library.restore(index, release));
+    }
+  }
+
+  // From the saved ones
+  void removePage(@NonNull String url) {
+    final SavedPages savedPages = SavedPages.getInstance(this);
+    final BandPage band = savedPages.get(url);
+    if (band != null) {
+      final int index = savedPages.remove(url);
+      tellWithUndo(getString(R.string.deleted, band.name), () -> savedPages.add(index, band));
     }
   }
 

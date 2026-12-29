@@ -93,9 +93,9 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
   // Button at the end of the row
   enum Action {
     NONE(0, 0, 0),
-    SAVE(R.drawable.ic_save_24dp, R.string.save_release, R.color.text),
-    SAVING(R.drawable.ic_save_24dp, R.string.saving, R.color.text),
-    SAVED(R.drawable.ic_done_white_24dp, R.string.saved, R.color.accent_text);
+    SAVE(R.drawable.ic_bookmark_border_24dp, R.string.save_release, R.color.text),
+    SAVING(R.drawable.ic_bookmark_border_24dp, R.string.saving, R.color.text),
+    SAVED(R.drawable.ic_bookmark_24dp, R.string.saved, R.color.accent_text);
 
     final int icon;
     final int description;
@@ -178,7 +178,7 @@ class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
         actionButton.setContentDescription(actionButton.getContext().getString(row.action.description));
       }
       actionButton.setAlpha(isDimmed ? 0.45f : 1f);
-      actionButton.setOnClickListener(((row.action == Action.SAVING) || (row.action == Action.SAVED)) ? null : v -> listener.onAction(row));
+      actionButton.setOnClickListener((row.action == Action.SAVING) ? null : v -> listener.onAction(row));
       itemView.setOnClickListener(v -> listener.onOpen(row.url));
     }
   }

@@ -236,13 +236,16 @@ class SearchPage extends Page {
     ((ImageButton) row.findViewById(R.id.band_play_button)).setColorFilter(color);
     final boolean isSaved = SavedPages.getInstance(activity).contains(band.url);
     final ImageButton saveButton = bandLayout.findViewById(R.id.save_band_button);
-    saveButton.setImageResource(isSaved ? R.drawable.ic_done_white_24dp : R.drawable.ic_save_24dp);
+    saveButton.setImageResource(isSaved ? R.drawable.ic_bookmark_24dp : R.drawable.ic_bookmark_border_24dp);
     saveButton.setColorFilter(color);
     saveButton.setContentDescription(activity.getString(isSaved ? R.string.saved : R.string.save_page));
-    saveButton.setEnabled(!isSaved);
     saveButton.setOnClickListener(v -> {
-      SavedPages.getInstance(activity).add(0, band);
-      activity.tell(activity.getString(R.string.page_saved, band.name));
+      if (isSaved) {
+        activity.removePage(band.url);
+      } else {
+        SavedPages.getInstance(activity).add(0, band);
+        activity.tell(activity.getString(R.string.page_saved, band.name));
+      }
     });
   }
 

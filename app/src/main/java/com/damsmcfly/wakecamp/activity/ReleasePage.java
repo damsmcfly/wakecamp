@@ -166,7 +166,6 @@ class ReleasePage extends Page {
     final ReleaseAdapter.Action action = isSaved ? ReleaseAdapter.Action.SAVED : ReleaseAdapter.Action.SAVE;
     actionButton.setImageResource(action.icon);
     actionButton.setColorFilter(activity.getColor(action.color));
-    actionButton.setEnabled(!isSaved);
     actionButton.setContentDescription(activity.getString(action.description));
     // Tracks
     tracksLayout.removeAllViews();
@@ -219,7 +218,12 @@ class ReleasePage extends Page {
   }
 
   private void onAction() {
-    if ((release != null) && !isSaved) {
+    if (release == null) {
+      return;
+    }
+    if (isSaved) {
+      activity.removeRelease(release.url);
+    } else {
       Library.getInstance(activity).put(release.copy());
       activity.tell(activity.getString(R.string.release_saved, release.title));
     }

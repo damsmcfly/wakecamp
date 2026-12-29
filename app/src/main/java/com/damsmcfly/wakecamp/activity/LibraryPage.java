@@ -26,14 +26,7 @@ class LibraryPage extends Page {
     final RecyclerView recyclerView = view.findViewById(R.id.library_recycler_view);
     recyclerView.setLayoutManager(new LinearLayoutManager(activity));
     recyclerView.setAdapter(adapter);
-    SwipeToDelete.attach(recyclerView, position -> {
-      final Library library = Library.getInstance(activity);
-      final Release release = library.get(adapter.getRow(position).url);
-      if (release != null) {
-        final int index = library.remove(release.url);
-        activity.tellWithUndo(activity.getString(R.string.deleted, release.title), () -> library.restore(index, release));
-      }
-    });
+    SwipeToDelete.attach(recyclerView, position -> activity.removeRelease(adapter.getRow(position).url));
   }
 
   @Override
