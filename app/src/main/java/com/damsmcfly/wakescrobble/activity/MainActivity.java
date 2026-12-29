@@ -326,11 +326,6 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return playingCard;
   }
 
-  void openPlaylist(@NonNull String id) {
-    Playlists.getInstance(this).setCurrent(id);
-    openPage(playlistPage);
-  }
-
   // Current track of the player in this playlist, -1 if it plays something else
   int getPlayingIndex(@NonNull String playlistId) {
     return ((controller != null) && (controller.getMediaItemCount() > 0) &&

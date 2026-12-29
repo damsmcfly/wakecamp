@@ -44,7 +44,6 @@ class AlarmPage extends Page {
   private static final int[] SNOOZE_BUTTONS = {R.id.snooze_5_radio_button, R.id.snooze_10_radio_button, R.id.snooze_15_radio_button};
   private static final int[] FADE_SECONDS = {0, 30, 60};
   private static final int[] FADE_BUTTONS = {R.id.fade_off_radio_button, R.id.fade_30_radio_button, R.id.fade_60_radio_button};
-  private static final int MAX_LINES = 3;
   private static final long REFRESH_MS = 30_000;
   private final Handler handler = new Handler(Looper.getMainLooper());
   @NonNull
@@ -54,7 +53,6 @@ class AlarmPage extends Page {
   private final TextView timeTextView;
   private final TextView nextTextView;
   private final TextView musicTextView;
-  private final ViewGroup tracksLayout;
   private final RadioGroup sourceRadioGroup;
   private final Spinner playlistSpinner;
   private final RadioGroup orderRadioGroup;
@@ -76,7 +74,6 @@ class AlarmPage extends Page {
     timeTextView = view.findViewById(R.id.alarm_time_text_view);
     nextTextView = view.findViewById(R.id.next_alarm_text_view);
     musicTextView = view.findViewById(R.id.alarm_music_text_view);
-    tracksLayout = view.findViewById(R.id.alarm_tracks_layout);
     sourceRadioGroup = view.findViewById(R.id.source_radio_group);
     orderRadioGroup = view.findViewById(R.id.order_radio_group);
     playlistSpinner = view.findViewById(R.id.alarm_playlist_spinner);
@@ -192,25 +189,6 @@ class AlarmPage extends Page {
           activity.getString(settings.getQuery().url.isEmpty() ? R.string.alarm_random_from : R.string.alarm_random_page, label));
     }
     musicTextView.setVisibility((count == 0) ? View.VISIBLE : View.GONE);
-    // One line per track, from the one it goes on with; tapped, they open the playlist
-    tracksLayout.setVisibility((count == 0) ? View.GONE : View.VISIBLE);
-    tracksLayout.removeAllViews();
-    for (int i = 0; i < Math.min(MAX_LINES, count); i++) {
-      final Playlist.Item item = playlist.items.get((playlist.index + i) % count);
-      addLine(activity.getString(
-        R.string.artist_title, item.track.artist.isEmpty() ? item.release.artist : item.track.artist, item.track.title), playlist.id);
-    }
-    final int more = count - MAX_LINES;
-    if (more > 0) {
-      addLine(activity.getResources().getQuantityString(R.plurals.and_more, more, more), playlist.id);
-    }
-  }
-
-  private void addLine(@NonNull String text, @NonNull String playlistId) {
-    final TextView line = (TextView) activity.getLayoutInflater().inflate(R.layout.view_line, tracksLayout, false);
-    line.setText(text);
-    line.setOnClickListener(v -> activity.openPlaylist(playlistId));
-    tracksLayout.addView(line);
   }
 
   // Tells the user if there is none

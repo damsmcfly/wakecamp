@@ -97,7 +97,6 @@
     <string name="page_failed">No release could be read on %1$s</string>
     <string name="search_random_page_set">The alarm will play a random release from %1$s.</string>
     <string name="alarm_random_page">A random release from %1$s, a new one each time</string>
-    <string name="artist_title">%1$s – %2$s</string>
     <string name="menu">Menu</string>
     <string name="back">Back</string>
     <string name="undo">Undo</string>
@@ -224,10 +223,6 @@
     <plurals name="import_done">
         <item quantity="one">Backup restored: %1$d release added</item>
         <item quantity="other">Backup restored: %1$d releases added</item>
-    </plurals>
-    <plurals name="and_more">
-        <item quantity="one">and %1$d more</item>
-        <item quantity="other">and %1$d more</item>
     </plurals>
     <plurals name="releases_added">
         <item quantity="one">%1$d release from %2$s added to %3$s</item>

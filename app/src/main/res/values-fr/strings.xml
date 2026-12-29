@@ -96,7 +96,6 @@
     <string name="page_failed">Aucun album n\'a pu être lu sur %1$s</string>
     <string name="search_random_page_set">L\'alarme jouera un album au hasard de %1$s.</string>
     <string name="alarm_random_page">Un album au hasard de %1$s, différent à chaque fois</string>
-    <string name="artist_title">%1$s – %2$s</string>
     <string name="menu">Menu</string>
     <string name="back">Retour</string>
     <string name="undo">Annuler</string>
@@ -224,11 +223,6 @@
         <item quantity="one">Sauvegarde restaurée : %1$d album ajouté</item>
         <item quantity="many">Sauvegarde restaurée : %1$d albums ajoutés</item>
         <item quantity="other">Sauvegarde restaurée : %1$d albums ajoutés</item>
-    </plurals>
-    <plurals name="and_more">
-        <item quantity="one">et %1$d autre</item>
-        <item quantity="many">et %1$d autres</item>
-        <item quantity="other">et %1$d autres</item>
     </plurals>
     <plurals name="releases_added">
         <item quantity="one">%1$d album de %2$s ajouté à %3$s</item>
