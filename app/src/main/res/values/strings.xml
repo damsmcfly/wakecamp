@@ -206,7 +206,7 @@
     <string name="launch_last">Last page used</string>
     <string name="source_playlist">Playlist</string>
     <string name="my_music">My music</string>
-    <string name="my_music_switch">My music: keep it on the phone</string>
+    <string name="my_music_switch">Store bookmarked releases on the phone</string>
     <string name="my_music_confirm">It\'s my music</string>
     <string name="my_music_text">Only for music you own the rights to: your bands, your label.\n\nReleases of this page that you save in Library will be kept in the Music/wakecamp folder of the phone, to be played offline. They are read from Bandcamp off mobile data, while the app is open.\n\nDeleting a release from Library, or switching this off, deletes its files.\n\nAndroid may then ask to access audio files: it lets the app find its files again after it is reinstalled.</string>
     <string name="offline">%1$s · offline</string>
