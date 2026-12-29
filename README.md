@@ -4,7 +4,7 @@
 
 # wakecamp
 
-Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles them to Last.fm and/or ListenBrainz with the right tags. Sister app of [radioscrobble](https://github.com/damsmcfly/radioscrobble).
+Alarm clock for Android that wakes you up to Bandcamp, and scrobbles the tracks to Last.fm and/or ListenBrainz with the right tags.
 
 ## Features
 
