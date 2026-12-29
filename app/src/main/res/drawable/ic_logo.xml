@@ -1,0 +1,16 @@
+<!-- Same as ic_launcher_foreground, without the wide margins of app icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="560"
+    android:viewportHeight="560">
+    <group
+        android:translateX="-232"
+        android:translateY="-232">
+
+        <path
+            android:fillColor="@color/accent"
+            android:fillType="evenOdd"
+            android:pathData="M362.0,312.0L742.0,312.0L662.0,712.0L282.0,712.0zM390.1,524.6a129.9,129.9 0,1 0,259.9 0a129.9,129.9 0,1 0,-259.9 0zM442.6,363.5L461.1,386.2L395.0,441.6L375.9,418.8zM597.4,363.5L664.8,418.8L645.7,441.6L578.9,386.2zM482.7,471.8L609.7,524.6L482.7,577.4z" />
+    </group>
+</vector>
