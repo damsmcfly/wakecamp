@@ -15,7 +15,7 @@ class AboutPage extends Page {
     ((TextView) view.findViewById(R.id.about_version_text_view)).setText(BuildConfig.VERSION_NAME);
     view.findViewById(R.id.about_update_button).setOnClickListener(v -> UpdateChecker.check(activity, true));
     link(R.id.about_website_button, "https://www.sweeep.fr");
-    link(R.id.about_source_button, "https://github.com/damsmcfly/wakescrobble");
+    link(R.id.about_source_button, "https://github.com/damsmcfly/wakecamp");
     link(R.id.about_radioupnp_button, "https://github.com/watea/RadioUpnp");
   }
 

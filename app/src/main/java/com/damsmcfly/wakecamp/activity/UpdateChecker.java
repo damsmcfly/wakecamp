@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 // The app isn't on a store: tells when a newer GitHub release is out
 final class UpdateChecker {
   private static final String LOG_TAG = UpdateChecker.class.getSimpleName();
-  private static final String LATEST_URL = "https://api.github.com/repos/damsmcfly/wakescrobble/releases/latest";
+  private static final String LATEST_URL = "https://api.github.com/repos/damsmcfly/wakecamp/releases/latest";
   private static final String KEY_LAST = "update_last_check";
   private static final String KEY_SKIPPED = "update_skipped";
   private static final long INTERVAL_MS = 24 * 3600 * 1000L;

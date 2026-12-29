@@ -21,7 +21,7 @@ import java.util.Map;
 public final class Http {
   // The app says who it is
   public static final String USER_AGENT =
-    "wakecamp/" + BuildConfig.VERSION_NAME + " (Android; +https://github.com/damsmcfly/wakescrobble)";
+    "wakecamp/" + BuildConfig.VERSION_NAME + " (Android; +https://github.com/damsmcfly/wakecamp)";
   private static final int TIMEOUT_MS = 10_000;
 
   private Http() {
