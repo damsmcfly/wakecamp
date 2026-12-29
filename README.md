@@ -1,3 +1,7 @@
+<p align="center">
+  <img width="128" height="128" alt="wakecamp logo" src="docs/logo.png" />
+</p>
+
 # wakecamp
 
 Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles them to Last.fm and/or ListenBrainz with the right tags. Sister app of [radioscrobble](https://github.com/damsmcfly/radioscrobble).
@@ -18,6 +22,26 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 - **Speakers**: play on UPnP/DLNA speakers of your network (alarms always ring on the phone)
 - **Sleep timer**, **history** of your last 500 tracks, **backup** to a file (export and import)
 - English and French, light and dark
+
+## Get the app
+
+Download the latest APK from the [Releases page](https://github.com/damsmcfly/wakecamp/releases/latest) and open it on your phone. Android may ask you to allow installing apps from your browser or file manager.
+
+To build it yourself: `./gradlew assembleDebug`
+
+## Staying up to date
+
+wakecamp checks for a new release once a day and tells you when one is out. You can turn this off in Settings, or check yourself from the About page.
+
+To get updates installed for you, use [Obtainium](https://github.com/ImranR98/Obtainium):
+
+1. Install Obtainium.
+2. Tap **Add App** and paste `https://github.com/damsmcfly/wakecamp`.
+3. Tap **Add**.
+
+Obtainium will then install each new release as it comes out.
+
+If you already installed wakecamp from the Releases page, Obtainium updates it in place, and your library, playlists and settings are kept.
 
 ## Build
 
