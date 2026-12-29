@@ -36,6 +36,14 @@
 
         <TextView
             style="@style/SettingsSection"
+            android:text="@string/heading_launch" />
+
+        <Spinner
+            android:id="@+id/launch_spinner"
+            style="@style/FormDropdown" />
+
+        <TextView
+            style="@style/SettingsSection"
             android:text="@string/heading_updates" />
 
         <androidx.appcompat.widget.SwitchCompat

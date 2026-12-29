@@ -49,20 +49,16 @@
             android:id="@+id/source_radio_group"
             style="@style/SegmentGroup">
 
-            <!-- Named after the playlist; also opens the list -->
             <RadioButton
                 android:id="@+id/source_playlist_radio_button"
                 style="@style/SegmentButton"
                 android:layout_height="64dp"
                 android:drawableTop="@drawable/ic_queue_24dp"
-                android:drawableEnd="@drawable/ic_expand_more_24dp"
                 android:drawablePadding="2dp"
                 android:drawableTint="@color/segment_text"
-                android:ellipsize="end"
-                android:paddingHorizontal="8dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="6dp"
-                android:singleLine="true" />
+                android:text="@string/source_playlist" />
 
             <RadioButton
                 android:id="@+id/source_search_radio_button"
@@ -75,6 +71,12 @@
                 android:paddingBottom="6dp"
                 android:text="@string/source_search" />
         </RadioGroup>
+
+        <Spinner
+            android:id="@+id/alarm_playlist_spinner"
+            style="@style/FormDropdown"
+            android:layout_marginHorizontal="3dp"
+            android:layout_marginTop="8dp" />
 
         <TextView
             android:id="@+id/alarm_music_text_view"

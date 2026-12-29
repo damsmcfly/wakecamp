@@ -3,17 +3,16 @@
 package com.damsmcfly.wakescrobble.activity;
 
 import android.annotation.SuppressLint;
-import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -26,7 +25,6 @@ import com.damsmcfly.wakescrobble.service.Playlists;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 // Tracks of the current playlist: tapped, one is played; they can be moved, and deleted by a right swipe.
 // The top bar chooses the playlist, or creates one.
@@ -36,7 +34,7 @@ class PlaylistPage extends Page implements SwipeToDelete.Reorder {
   private final TextView countTextView;
   private final View emptyTextView;
   private final ItemTouchHelper touchHelper;
-  private final TextView nameTextView;
+  private final Spinner spinner;
   private String playlistId = "";
   private int currentIndex = NONE;
   // Place of the dragged track before and now
@@ -77,9 +75,15 @@ class PlaylistPage extends Page implements SwipeToDelete.Reorder {
 
   PlaylistPage(@NonNull MainActivity activity) {
     super(activity, R.layout.page_queue, R.string.title_playlists);
-    nameTextView = activity.findViewById(R.id.playlist_name);
-    nameTextView.setOnClickListener(v -> showMenu());
+    spinner = activity.findViewById(R.id.playlist_spinner);
     activity.findViewById(R.id.new_playlist_button).setOnClickListener(v -> askName(null));
+    view.findViewById(R.id.rename_playlist_button).setOnClickListener(v -> askName(Playlists.getInstance(activity).getCurrent()));
+    view.findViewById(R.id.delete_playlist_button).setOnClickListener(v -> {
+      final Playlists playlists = Playlists.getInstance(activity);
+      final Playlist deleted = playlists.getCurrent();
+      final int index = playlists.delete(deleted.id);
+      activity.tellWithUndo(activity.getString(R.string.deleted, deleted.name), () -> playlists.restore(index, deleted));
+    });
     countTextView = view.findViewById(R.id.queue_count_text_view);
     emptyTextView = view.findViewById(R.id.queue_empty_text_view);
     final RecyclerView recyclerView = view.findViewById(R.id.queue_recycler_view);
@@ -126,44 +130,11 @@ class PlaylistPage extends Page implements SwipeToDelete.Reorder {
       notifyRow(oldIndex);
       notifyRow(newIndex);
     }
-    nameTextView.setText(playlist.name);
+    final Playlists playlists = Playlists.getInstance(activity);
+    Dropdown.fillPlaylists(spinner, playlists.getAll(), playlist.id, playlists::setCurrent);
     final int count = items.size();
     countTextView.setText(activity.getResources().getQuantityString(R.plurals.track_count, count, count));
-    countTextView.setVisibility((count == 0) ? View.GONE : View.VISIBLE);
     emptyTextView.setVisibility((count == 0) ? View.VISIBLE : View.GONE);
-  }
-
-  // Playlists, then what can be done with the current one
-  private void showMenu() {
-    final Playlists playlists = Playlists.getInstance(activity);
-    final Playlist current = playlists.getCurrent();
-    final PopupMenu popupMenu = newMenu(activity, nameTextView, current.id, playlists::setCurrent);
-    popupMenu.getMenu().add(1, 0, Menu.NONE, R.string.rename_playlist).setOnMenuItemClickListener(item -> {
-      askName(current);
-      return true;
-    });
-    popupMenu.getMenu().add(1, 0, Menu.NONE, R.string.delete_playlist).setOnMenuItemClickListener(item -> {
-      final int index = playlists.delete(current.id);
-      activity.tellWithUndo(activity.getString(R.string.deleted, current.name), () -> playlists.restore(index, current));
-      return true;
-    });
-    popupMenu.show();
-  }
-
-  // Drop-down list of the playlists, also for the alarm
-  @NonNull
-  static PopupMenu newMenu(@NonNull MainActivity activity, @NonNull View anchor, @NonNull String chosenId, @NonNull Consumer<String> onChoice) {
-    final PopupMenu popupMenu = new PopupMenu(activity, anchor);
-    for (final Playlist playlist : Playlists.getInstance(activity).getAll()) {
-      popupMenu.getMenu().add(0, 0, Menu.NONE, playlist.name)
-        .setCheckable(true)
-        .setChecked(playlist.id.equals(chosenId))
-        .setOnMenuItemClickListener(item -> {
-          onChoice.accept(playlist.id);
-          return true;
-        });
-    }
-    return popupMenu;
   }
 
   // Of a new playlist, or another name for this one

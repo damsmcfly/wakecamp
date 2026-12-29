@@ -67,26 +67,16 @@
             </RadioGroup>
 
             <!-- Instead of the title on the playlist page: drop-down list, and new playlist -->
-            <TextView
-                android:id="@+id/playlist_name"
+            <Spinner
+                android:id="@+id/playlist_spinner"
+                style="@style/FormDropdown"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/top_segment_background"
-                android:clickable="true"
-                android:drawablePadding="8dp"
-                android:ellipsize="end"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp"
-                android:singleLine="true"
-                android:textColor="@color/text"
-                android:textSize="16sp"
-                android:visibility="gone"
-                app:drawableEndCompat="@drawable/ic_expand_more_24dp"
-                app:drawableTint="@color/text" />
+                android:background="@drawable/top_dropdown_background"
+                android:dropDownVerticalOffset="42dp"
+                android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/new_playlist_button"
@@ -117,7 +107,7 @@
 
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-        <!-- Player, always there: it opens the playlists -->
+        <!-- Player, while there is something to play -->
         <LinearLayout
             android:id="@+id/player"
             android:layout_width="match_parent"
@@ -125,7 +115,8 @@
             android:background="?attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="8dp">
+            android:paddingHorizontal="8dp"
+            android:visibility="gone">
 
             <ImageView
                 android:id="@+id/player_cover"
@@ -179,15 +170,6 @@
                 android:contentDescription="@string/next"
                 android:src="@drawable/ic_skip_next_white_24dp"
                 app:tint="@color/text" />
-
-            <ImageButton
-                android:id="@+id/player_queue"
-                android:layout_width="44dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/title_playlists"
-                android:src="@drawable/ic_queue_24dp"
-                app:tint="@color/text" />
         </LinearLayout>
 
         <LinearLayout
@@ -205,10 +187,14 @@
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="8dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="@string/title_search"
                 android:textColor="@color/bottom_nav_item"
                 android:textSize="11sp"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform"
                 app:drawableTint="@color/bottom_nav_item"
                 app:drawableTopCompat="@drawable/ic_search_white_24dp" />
 
@@ -222,10 +208,14 @@
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="8dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="@string/title_pages"
                 android:textColor="@color/bottom_nav_item"
                 android:textSize="11sp"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform"
                 app:drawableTint="@color/bottom_nav_item"
                 app:drawableTopCompat="@drawable/ic_person_24dp" />
 
@@ -239,12 +229,37 @@
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="8dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="@string/title_library"
                 android:textColor="@color/bottom_nav_item"
                 android:textSize="11sp"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform"
                 app:drawableTint="@color/bottom_nav_item"
                 app:drawableTopCompat="@drawable/ic_album_white_24dp" />
+
+            <TextView
+                android:id="@+id/nav_playlists"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:background="@drawable/bottom_nav_item_background"
+                android:drawablePadding="2dp"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="8dp"
+                android:maxLines="1"
+                android:text="@string/title_playlists"
+                android:textColor="@color/bottom_nav_item"
+                android:textSize="11sp"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform"
+                app:drawableTint="@color/bottom_nav_item"
+                app:drawableTopCompat="@drawable/ic_queue_24dp" />
 
             <TextView
                 android:id="@+id/nav_history"
@@ -256,10 +271,14 @@
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="8dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="@string/title_history"
                 android:textColor="@color/bottom_nav_item"
                 android:textSize="11sp"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform"
                 app:drawableTint="@color/bottom_nav_item"
                 app:drawableTopCompat="@drawable/ic_history_white_24dp" />
 
@@ -273,10 +292,14 @@
                 android:gravity="center"
                 android:paddingTop="10dp"
                 android:paddingBottom="8dp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:text="@string/nav_speakers"
                 android:textColor="@color/bottom_nav_item"
                 android:textSize="11sp"
+                app:autoSizeMaxTextSize="11sp"
+                app:autoSizeMinTextSize="8sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform"
                 app:drawableTint="@color/bottom_nav_item"
                 app:drawableTopCompat="@drawable/ic_cast_warm_24dp" />
 

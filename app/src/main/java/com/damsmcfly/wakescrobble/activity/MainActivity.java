@@ -4,6 +4,7 @@ package com.damsmcfly.wakescrobble.activity;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -65,14 +66,16 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Tabs above the player (search, pages, library, history, speakers), and a side menu for the rest
+// Tabs above the player (search, pages, library, playlists, history, speakers), and a side menu for the rest
 public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Listener {
   private static final String LOG_TAG = MainActivity.class.getSimpleName();
   private static final String KEY_TAB = "tab";
   private static final String KEY_MENU = "menu";
   private static final String DONATION_URL =
     "https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=daaams%40laposte.net&currency_code=EUR&item_name=wakescrobble%20beer%20fund";
-  private static final int[] TABS = {R.id.nav_search, R.id.nav_pages, R.id.nav_library, R.id.nav_history, R.id.nav_speakers};
+  private static final int[] TABS = {R.id.nav_search, R.id.nav_pages, R.id.nav_library, R.id.nav_playlists, R.id.nav_history, R.id.nav_speakers};
+  // In the same order, as saved for the launch page
+  private static final String[] TAB_NAMES = {"search", "pages", "library", "playlists", "history", "speakers"};
   private static final int TAB_PAGES = 1;
   private static final int TAB_LIBRARY = 2;
   private final Handler handler = new Handler(Looper.getMainLooper());
@@ -158,10 +161,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       return WindowInsetsCompat.CONSUMED;
     });
     contentView = findViewById(R.id.content);
-    pages = new Page[]{new SearchPage(this), new SavedPagesPage(this), new LibraryPage(this), new HistoryPage(this), new SpeakersPage(this)};
+    playlistPage = new PlaylistPage(this);
+    pages = new Page[]{new SearchPage(this), new SavedPagesPage(this), new LibraryPage(this), playlistPage, new HistoryPage(this), new SpeakersPage(this)};
     bandReleasesPage = new BandReleasesPage(this);
     releasePage = new ReleasePage(this);
-    playlistPage = new PlaylistPage(this);
     final Files files = new Files(this);
     menuPages.put(R.id.menu_alarm, new AlarmPage(this));
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
@@ -228,22 +231,14 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         controller.seekToNextMediaItem();
       }
     });
-    findViewById(R.id.player_queue).setOnClickListener(v -> {
-      if (page == playlistPage) {
-        goBack();
-      } else {
-        openPage(playlistPage);
-      }
-    });
     // Alarm screen, also when Android doesn't open it (phone in use, notifications off)
     AlarmService.isRinging().observe(this, isRinging -> {
       if (isRinging) {
         startActivity(new Intent(this, AlarmRingingActivity.class));
       }
     });
-    setTab(0);
+    setTab((savedInstanceState == null) ? getLaunchTab() : savedInstanceState.getInt(KEY_TAB));
     if (savedInstanceState != null) {
-      setTab(savedInstanceState.getInt(KEY_TAB));
       final Page menuPage = menuPages.get(savedInstanceState.getInt(KEY_MENU));
       if (menuPage != null) {
         openPage(menuPage);
@@ -562,6 +557,20 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     showPage();
   }
 
+  // Chosen in the settings; search instead of an empty tab
+  private int getLaunchTab() {
+    final SharedPreferences preferences = Settings.get(this);
+    final String chosen = preferences.getString(Settings.KEY_LAUNCH_PAGE, TAB_NAMES[0]);
+    final int index = Arrays.asList(TAB_NAMES).indexOf(
+      chosen.equals(Settings.LAUNCH_LAST) ? preferences.getString(Settings.KEY_LAST_PAGE, TAB_NAMES[0]) : chosen);
+    return ((index < 0) || isEmpty(index)) ? 0 : index;
+  }
+
+  private boolean isEmpty(int index) {
+    return ((index == TAB_PAGES) && SavedPages.getInstance(this).getAll().isEmpty()) ||
+      ((index == TAB_LIBRARY) && Library.getInstance(this).getAll().isEmpty());
+  }
+
   // From the bottom bar: the pages opened over the tabs are left
   private void setTab(int newTab) {
     final Page newPage = pages[Math.max(0, Math.min(TABS.length - 1, newTab))];
@@ -597,6 +606,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       index = Arrays.asList(pages).indexOf(backPages.get(i));
     }
     tab = Math.max(0, index);
+    if (isTab(page)) {
+      Settings.get(this).edit().putString(Settings.KEY_LAST_PAGE, TAB_NAMES[tab]).apply();
+    }
     contentView.removeAllViews();
     contentView.addView(page.view);
     // The search and playlist pages have their own top bar
@@ -606,7 +618,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     titleTextView.setText(page.getTitle());
     titleTextView.setVisibility((isSearch || isPlaylist) ? View.GONE : View.VISIBLE);
     findViewById(R.id.search_mode_radio_group).setVisibility(isSearch ? View.VISIBLE : View.GONE);
-    findViewById(R.id.playlist_name).setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
+    findViewById(R.id.playlist_spinner).setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
     findViewById(R.id.new_playlist_button).setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
     final ImageButton menuButton = findViewById(R.id.menu_button);
     menuButton.setImageResource(isTab(page) ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
@@ -622,10 +634,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     // Pages and library: once there is something in them, or while they are open (undo)
     for (int i = 0; i < TABS.length; i++) {
       final boolean isCurrent = isOverTab && (i == tab);
-      final boolean isEmpty = ((i == TAB_PAGES) && SavedPages.getInstance(this).getAll().isEmpty()) ||
-        ((i == TAB_LIBRARY) && Library.getInstance(this).getAll().isEmpty());
       final View item = findViewById(TABS[i]);
-      item.setVisibility((isEmpty && !isCurrent) ? View.GONE : View.VISIBLE);
+      item.setVisibility((isEmpty(i) && !isCurrent) ? View.GONE : View.VISIBLE);
       item.setSelected(isCurrent);
     }
   }
@@ -653,9 +663,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   private void showPlayer() {
     final boolean isShown = (controller != null) && (controller.getMediaItemCount() > 0);
-    playButton.setVisibility(isShown ? View.VISIBLE : View.GONE);
-    findViewById(R.id.player_next).setVisibility(isShown ? View.VISIBLE : View.GONE);
-    playerArtistTextView.setVisibility(isShown ? View.VISIBLE : View.GONE);
+    playerView.setVisibility(isShown ? View.VISIBLE : View.GONE);
     playingCard.setPlayer(isShown ? controller : null);
     if (page == playlistPage) {
       playlistPage.onShow();
@@ -663,8 +671,6 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     final MediaItem mediaItem = isShown ? controller.getCurrentMediaItem() : null;
     releasePage.setPlaying((mediaItem == null) ? "" : mediaItem.mediaId);
     if (!isShown) {
-      playerTitleTextView.setText((controller == null) ? "" : getString(R.string.nothing_playing));
-      Images.show(playerCoverImageView, null, Images.SMALL);
       return;
     }
     final MediaMetadata metadata = controller.getMediaMetadata();

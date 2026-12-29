@@ -26,7 +26,7 @@ public final class Backup {
   private static final int VERSION = 1;
   private static final String[] ACCOUNTS = {
     Scrobbler.KEY_LASTFM_ON, Scrobbler.KEY_LASTFM_USER, Scrobbler.KEY_LISTENBRAINZ_ON, Scrobbler.KEY_LISTENBRAINZ_URL};
-  private static final String[] SETTINGS = {Settings.KEY_THEME, Settings.KEY_SLEEP_MINUTES, Settings.KEY_UPDATE_CHECK};
+  private static final String[] SETTINGS = {Settings.KEY_THEME, Settings.KEY_SLEEP_MINUTES, Settings.KEY_UPDATE_CHECK, Settings.KEY_LAUNCH_PAGE};
 
   private Backup() {
   }

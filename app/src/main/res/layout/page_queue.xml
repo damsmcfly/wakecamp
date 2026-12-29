@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -8,14 +9,43 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/queue_count_text_view"
-            style="@style/SettingsHint"
-            android:layout_marginHorizontal="13dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="6dp"
-            android:textColor="@color/text"
-            android:visibility="gone" />
+        <!-- Number of tracks | rename, delete the playlist -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="13dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/queue_count_text_view"
+                style="@style/SettingsHint"
+                android:layout_width="0dp"
+                android:layout_marginTop="0dp"
+                android:layout_weight="1"
+                android:textColor="@color/text" />
+
+            <ImageButton
+                android:id="@+id/rename_playlist_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:alpha="0.7"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/rename_playlist"
+                android:src="@drawable/ic_edit_white_24dp"
+                app:tint="@color/text" />
+
+            <ImageButton
+                android:id="@+id/delete_playlist_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:alpha="0.7"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/delete_playlist"
+                android:src="@drawable/ic_delete_white_24dp"
+                app:tint="@color/text" />
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/queue_recycler_view"

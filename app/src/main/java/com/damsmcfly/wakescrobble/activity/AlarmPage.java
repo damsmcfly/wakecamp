@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.ToggleButton;
 
@@ -55,7 +56,7 @@ class AlarmPage extends Page {
   private final TextView musicTextView;
   private final ViewGroup tracksLayout;
   private final RadioGroup sourceRadioGroup;
-  private final RadioButton playlistRadioButton;
+  private final Spinner playlistSpinner;
   private final RadioGroup orderRadioGroup;
   private final SwitchCompat onSwitch;
   // Countdown kept right while the page is shown
@@ -78,13 +79,7 @@ class AlarmPage extends Page {
     tracksLayout = view.findViewById(R.id.alarm_tracks_layout);
     sourceRadioGroup = view.findViewById(R.id.source_radio_group);
     orderRadioGroup = view.findViewById(R.id.order_radio_group);
-    playlistRadioButton = view.findViewById(R.id.source_playlist_radio_button);
-    // Chosen by the tap, then the list to choose another playlist
-    playlistRadioButton.setOnClickListener(v -> PlaylistPage.newMenu(
-      activity, v, settings.getPlaylist(Playlists.getInstance(activity)).id, id -> {
-        settings.setPlaylist(id);
-        showMusic();
-      }).show());
+    playlistSpinner = view.findViewById(R.id.alarm_playlist_spinner);
     onSwitch = view.findViewById(R.id.alarm_on_switch);
     notificationLauncher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
       if (!isGranted) {
@@ -184,7 +179,11 @@ class AlarmPage extends Page {
     final boolean isSearch = (settings.getSource() == AlarmSettings.SOURCE_SEARCH);
     final Playlist playlist = settings.getPlaylist(Playlists.getInstance(activity));
     final int count = isSearch ? 0 : playlist.items.size();
-    playlistRadioButton.setText(playlist.name);
+    playlistSpinner.setVisibility(isSearch ? View.GONE : View.VISIBLE);
+    Dropdown.fillPlaylists(playlistSpinner, Playlists.getInstance(activity).getAll(), playlist.id, id -> {
+      settings.setPlaylist(id);
+      showMusic();
+    });
     orderRadioGroup.setVisibility((count > 1) ? View.VISIBLE : View.GONE);
     if (count == 0) {
       final String label = settings.getQuery().getLabel();

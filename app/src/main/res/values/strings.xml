@@ -209,8 +209,10 @@
     <string name="added_to_playlist">“%1$s” added to %2$s</string>
     <string name="adding_to_playlist">Adding %1$s to %2$s…</string>
     <string name="playlist_gone">This playlist was deleted.</string>
-    <string name="nothing_playing">Nothing to play yet</string>
     <string name="alarm_no_track">This playlist is empty. Tap + next to a release or an artist to add it.</string>
+    <string name="heading_launch">Page shown at launch</string>
+    <string name="launch_last">Last page used</string>
+    <string name="source_playlist">Playlist</string>
     <plurals name="search_count">
         <item quantity="one">%1$s release</item>
         <item quantity="other">%1$s releases</item>

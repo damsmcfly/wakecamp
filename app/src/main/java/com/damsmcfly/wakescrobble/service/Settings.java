@@ -13,6 +13,10 @@ public final class Settings {
   public static final String KEY_THEME = "theme";
   public static final String KEY_SLEEP_MINUTES = "sleep_minutes";
   public static final String KEY_UPDATE_CHECK = "update_check";
+  // LAUNCH_LAST, or the name of a tab
+  public static final String KEY_LAUNCH_PAGE = "launch_page";
+  public static final String KEY_LAST_PAGE = "last_page";
+  public static final String LAUNCH_LAST = "last";
   public static final int THEME_SYSTEM = 0;
   public static final int THEME_DARK = 1;
   public static final int THEME_LIGHT = 2;

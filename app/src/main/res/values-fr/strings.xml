@@ -206,8 +206,10 @@
     <string name="added_to_playlist">« %1$s » ajouté à %2$s</string>
     <string name="adding_to_playlist">Ajout de %1$s à %2$s…</string>
     <string name="playlist_gone">Cette playlist a été supprimée.</string>
-    <string name="nothing_playing">Rien à lire pour l\'instant</string>
     <string name="alarm_no_track">Cette playlist est vide. Touchez + à côté d\'un album ou d\'un artiste pour l\'ajouter.</string>
+    <string name="heading_launch">Page affichée au lancement</string>
+    <string name="launch_last">Dernière page utilisée</string>
+    <string name="source_playlist">Playlist</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>
