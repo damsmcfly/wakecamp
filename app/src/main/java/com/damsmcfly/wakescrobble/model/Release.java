@@ -24,7 +24,7 @@ public final class Release {
   public boolean isSingle;
   public final List<String> tags = new ArrayList<>();
   public final List<Track> tracks = new ArrayList<>();
-  // Checked by the user: may wake them up
+  // Before playlists: chosen to wake the user up. Only read, see Playlists.
   public boolean isAlarm;
   // Saved by a random alarm, not by the user
   public boolean isAuto;
@@ -70,6 +70,16 @@ public final class Release {
   // Follows the release if it is the same
   public void setAlbum(Track track, String album) {
     track.album = album.equals(getAlbum()) ? null : album;
+  }
+
+  // Null if it has no such track
+  public Track getTrack(long trackId) {
+    for (final Track track : tracks) {
+      if (track.id == trackId) {
+        return track;
+      }
+    }
+    return null;
   }
 
   // Tracks Bandcamp streams for free

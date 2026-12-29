@@ -3,34 +3,41 @@
 package com.damsmcfly.wakescrobble.activity;
 
 import android.annotation.SuppressLint;
+import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.MediaMetadata;
-import androidx.media3.common.Player;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.damsmcfly.wakescrobble.R;
+import com.damsmcfly.wakescrobble.model.Playlist;
+import com.damsmcfly.wakescrobble.model.Tagger;
 import com.damsmcfly.wakescrobble.service.Images;
+import com.damsmcfly.wakescrobble.service.Playlists;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
-// Tracks of the player: tapped, one is played; they can be moved, and deleted by a right swipe
-class QueuePage extends Page implements SwipeToDelete.Reorder {
+// Tracks of the current playlist: tapped, one is played; they can be moved, and deleted by a right swipe.
+// The top bar chooses the playlist, or creates one.
+class PlaylistPage extends Page implements SwipeToDelete.Reorder {
   private static final int NONE = -1;
-  private final List<MediaItem> items = new ArrayList<>();
+  private final List<Playlist.Item> items = new ArrayList<>();
   private final TextView countTextView;
   private final View emptyTextView;
   private final ItemTouchHelper touchHelper;
+  private final TextView nameTextView;
+  private String playlistId = "";
   private int currentIndex = NONE;
   // Place of the dragged track before and now
   private int dragFrom = NONE;
@@ -53,13 +60,13 @@ class QueuePage extends Page implements SwipeToDelete.Reorder {
 
     @Override
     public void onBindViewHolder(@NonNull RowHolder holder, int position) {
-      final MediaMetadata metadata = items.get(position).mediaMetadata;
+      final Playlist.Item item = items.get(position);
       final boolean isCurrent = (position == currentIndex);
-      Images.show(holder.coverImageView, (metadata.artworkUri == null) ? null : metadata.artworkUri.toString(), Images.SMALL);
+      Images.show(holder.coverImageView, item.release.artworkUrl, Images.SMALL);
       holder.playingView.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
-      holder.titleTextView.setText(metadata.title);
+      holder.titleTextView.setText(item.track.title);
       holder.titleTextView.setTextColor(activity.getColor(isCurrent ? R.color.accent_text : R.color.text));
-      holder.artistTextView.setText(metadata.artist);
+      holder.artistTextView.setText(item.track.artist.isEmpty() ? item.release.artist : item.track.artist);
     }
 
     @Override
@@ -68,8 +75,11 @@ class QueuePage extends Page implements SwipeToDelete.Reorder {
     }
   };
 
-  QueuePage(@NonNull MainActivity activity) {
-    super(activity, R.layout.page_queue, R.string.title_queue);
+  PlaylistPage(@NonNull MainActivity activity) {
+    super(activity, R.layout.page_queue, R.string.title_playlists);
+    nameTextView = activity.findViewById(R.id.playlist_name);
+    nameTextView.setOnClickListener(v -> showMenu());
+    activity.findViewById(R.id.new_playlist_button).setOnClickListener(v -> askName(null));
     countTextView = view.findViewById(R.id.queue_count_text_view);
     emptyTextView = view.findViewById(R.id.queue_empty_text_view);
     final RecyclerView recyclerView = view.findViewById(R.id.queue_recycler_view);
@@ -87,36 +97,93 @@ class QueuePage extends Page implements SwipeToDelete.Reorder {
     }
   }
 
-  // Null when nothing is loaded
   @SuppressLint("NotifyDataSetChanged")
-  void setPlayer(@Nullable Player player) {
+  @Override
+  void onShow() {
     // Shown once dropped
     if (dragFrom != NONE) {
       return;
     }
-    final int count = (player == null) ? 0 : player.getMediaItemCount();
-    boolean isSame = (count == items.size());
-    for (int i = 0; isSame && (i < count); i++) {
-      final MediaItem item = player.getMediaItemAt(i);
-      isSame = item.mediaId.equals(items.get(i).mediaId) && item.mediaMetadata.equals(items.get(i).mediaMetadata);
+    final Playlist playlist = Playlists.getInstance(activity).getCurrent();
+    boolean isSame = playlist.id.equals(playlistId) && (playlist.items.size() == items.size());
+    for (int i = 0; isSame && (i < items.size()); i++) {
+      isSame = (playlist.items.get(i) == items.get(i));
     }
-    final int newIndex = (count == 0) ? NONE : player.getCurrentMediaItemIndex();
+    final int newIndex = activity.getPlayingIndex(playlist.id);
     if (!isSame) {
+      final boolean isOther = !playlist.id.equals(playlistId);
+      playlistId = playlist.id;
       items.clear();
-      for (int i = 0; i < count; i++) {
-        items.add(player.getMediaItemAt(i));
-      }
+      items.addAll(playlist.items);
       currentIndex = newIndex;
       adapter.notifyDataSetChanged();
+      if (isOther) {
+        onOpen();
+      }
     } else if (newIndex != currentIndex) {
       final int oldIndex = currentIndex;
       currentIndex = newIndex;
       notifyRow(oldIndex);
       notifyRow(newIndex);
     }
+    nameTextView.setText(playlist.name);
+    final int count = items.size();
     countTextView.setText(activity.getResources().getQuantityString(R.plurals.track_count, count, count));
     countTextView.setVisibility((count == 0) ? View.GONE : View.VISIBLE);
     emptyTextView.setVisibility((count == 0) ? View.VISIBLE : View.GONE);
+  }
+
+  // Playlists, then what can be done with the current one
+  private void showMenu() {
+    final Playlists playlists = Playlists.getInstance(activity);
+    final Playlist current = playlists.getCurrent();
+    final PopupMenu popupMenu = newMenu(activity, nameTextView, current.id, playlists::setCurrent);
+    popupMenu.getMenu().add(1, 0, Menu.NONE, R.string.rename_playlist).setOnMenuItemClickListener(item -> {
+      askName(current);
+      return true;
+    });
+    popupMenu.getMenu().add(1, 0, Menu.NONE, R.string.delete_playlist).setOnMenuItemClickListener(item -> {
+      final int index = playlists.delete(current.id);
+      activity.tellWithUndo(activity.getString(R.string.deleted, current.name), () -> playlists.restore(index, current));
+      return true;
+    });
+    popupMenu.show();
+  }
+
+  // Drop-down list of the playlists, also for the alarm
+  @NonNull
+  static PopupMenu newMenu(@NonNull MainActivity activity, @NonNull View anchor, @NonNull String chosenId, @NonNull Consumer<String> onChoice) {
+    final PopupMenu popupMenu = new PopupMenu(activity, anchor);
+    for (final Playlist playlist : Playlists.getInstance(activity).getAll()) {
+      popupMenu.getMenu().add(0, 0, Menu.NONE, playlist.name)
+        .setCheckable(true)
+        .setChecked(playlist.id.equals(chosenId))
+        .setOnMenuItemClickListener(item -> {
+          onChoice.accept(playlist.id);
+          return true;
+        });
+    }
+    return popupMenu;
+  }
+
+  // Of a new playlist, or another name for this one
+  private void askName(@Nullable Playlist renamed) {
+    final View form = activity.getLayoutInflater().inflate(R.layout.dialog_playlist, null);
+    final EditText nameEditText = form.findViewById(R.id.playlist_name_edit_text);
+    nameEditText.setText((renamed == null) ? "" : renamed.name);
+    UiUtils.showForm(activity, (renamed == null) ? R.string.new_playlist : R.string.rename_playlist, form, nameEditText, () -> {
+      final String name = Tagger.clean(nameEditText.getText().toString());
+      if (name.isEmpty()) {
+        nameEditText.setError(activity.getString(R.string.name_missing));
+        return false;
+      }
+      if (renamed == null) {
+        Playlists.getInstance(activity).create(name);
+      } else {
+        Playlists.getInstance(activity).rename(renamed.id, name);
+      }
+      return true;
+    });
   }
 
   @Override
@@ -144,40 +211,22 @@ class QueuePage extends Page implements SwipeToDelete.Reorder {
     if (dragFrom == NONE) {
       return;
     }
-    final int from = dragFrom;
-    final int to = dragTo;
-    dragFrom = NONE;
-    final Player player = activity.getController();
-    // Unless the playlist changed in the meantime
-    if ((from != to) && isAt(player, from, items.get(to)) && (player.getMediaItemCount() == items.size())) {
-      player.moveMediaItem(from, to);
+    if (dragFrom != dragTo) {
+      Playlists.getInstance(activity).moveItem(playlistId, items.get(dragTo).uid, dragTo);
     }
+    dragFrom = NONE;
     // Once the list is at rest
-    view.post(this::refresh);
-  }
-
-  private void refresh() {
-    final Player player = activity.getController();
-    setPlayer(((player == null) || (player.getMediaItemCount() == 0)) ? null : player);
+    view.post(this::onShow);
   }
 
   private void play(int position) {
-    final Player player = activity.getController();
-    if ((position != RecyclerView.NO_POSITION) && isAt(player, position, items.get(position))) {
-      player.seekTo(position, 0);
-      player.prepare();
-      player.play();
+    if (position != RecyclerView.NO_POSITION) {
+      activity.playPlaylist(playlistId, items.get(position).uid);
     }
   }
 
   private void delete(int position) {
-    final Player player = activity.getController();
-    final MediaItem item = items.get(position);
-    if (!isAt(player, position, item)) {
-      adapter.notifyItemChanged(position);
-      return;
-    }
-    items.remove(position);
+    final Playlist.Item item = items.remove(position);
     adapter.notifyItemRemoved(position);
     if (position < currentIndex) {
       currentIndex--;
@@ -185,17 +234,10 @@ class QueuePage extends Page implements SwipeToDelete.Reorder {
       // Set by the player
       currentIndex = NONE;
     }
-    player.removeMediaItem(position);
-    activity.tellWithUndo(activity.getString(R.string.deleted, item.mediaMetadata.title), () -> {
-      final Player undoPlayer = activity.getController();
-      if (undoPlayer != null) {
-        undoPlayer.addMediaItem(Math.min(position, undoPlayer.getMediaItemCount()), item);
-      }
-    });
-  }
-
-  private static boolean isAt(@Nullable Player player, int index, @NonNull MediaItem item) {
-    return (player != null) && (index < player.getMediaItemCount()) && player.getMediaItemAt(index).mediaId.equals(item.mediaId);
+    final Playlists playlists = Playlists.getInstance(activity);
+    final String id = playlistId;
+    playlists.removeItem(id, item.uid);
+    activity.tellWithUndo(activity.getString(R.string.deleted, item.track.title), () -> playlists.restoreItem(id, position, item));
   }
 
   private void notifyRow(int index) {

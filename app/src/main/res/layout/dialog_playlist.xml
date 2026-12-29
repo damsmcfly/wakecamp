@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="12dp">
+
+    <EditText
+        android:id="@+id/playlist_name_edit_text"
+        style="@style/FormInput"
+        android:hint="@string/name"
+        android:inputType="text|textCapSentences"
+        android:maxLength="60"
+        android:textColor="@color/text" />
+
+</FrameLayout>

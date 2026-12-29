@@ -14,11 +14,9 @@
     <string name="loading">Chargement…</string>
     <string name="alarm_on">Alarme active</string>
     <string name="heading_music">Réveil avec</string>
-    <string name="source_releases">Mes albums</string>
     <string name="source_search">Au hasard</string>
     <string name="order_turn">Tour à tour</string>
     <string name="order_random">Mélangés</string>
-    <string name="alarm_no_release">Aucun album choisi. Enregistrez-en depuis Recherche, puis touchez le réveil à côté d\'eux dans Bibliothèque.</string>
     <string name="alarm_no_search">Aucune recherche choisie. Dans Recherche, choisissez une page ou des genres, puis touchez « Réveil au hasard ».</string>
     <string name="alarm_random_from">Un album au hasard avec les tags %1$s, différent à chaque fois</string>
     <string name="heading_days">Répéter le</string>
@@ -59,7 +57,6 @@
     <string name="no_stream">Pas d\'écoute gratuite sur Bandcamp</string>
     <string name="play_failed">Cet album n\'a pas pu être lu.</string>
     <string name="save_failed">Cet album n\'a pas pu être lu sur Bandcamp.</string>
-    <string name="use_as_alarm">Me réveiller avec</string>
     <string name="library_empty">Les albums enregistrés sont ici, avec leurs tags. Dans Recherche, touchez la disquette.</string>
     <string name="found_by_alarm">%1$s · trouvé par l\'alarme</string>
     <string name="published_by">Publié par %1$s</string>
@@ -132,12 +129,12 @@
     <string name="heading_updates">Mises à jour</string>
     <string name="update_automatic">M\'avertir des nouvelles versions</string>
     <string name="title_export">Export</string>
-    <string name="export_text">Enregistre dans un fichier :\n\n• vos albums, avec leurs tags et vos corrections\n• vos pages\n• votre alarme\n• vos réglages\n\nVos identifiants (Last.fm, ListenBrainz) ne sont pas enregistrés, par sécurité.</string>
+    <string name="export_text">Enregistre dans un fichier :\n\n• vos albums, avec leurs tags et vos corrections\n• vos pages et playlists\n• votre alarme\n• vos réglages\n\nVos identifiants (Last.fm, ListenBrainz) ne sont pas enregistrés, par sécurité.</string>
     <string name="export_button">Enregistrer la sauvegarde</string>
     <string name="export_done">Sauvegarde enregistrée</string>
     <string name="export_failed">La sauvegarde n\'a pas pu être enregistrée.</string>
     <string name="title_import">Import</string>
-    <string name="import_text">Restaure une sauvegarde faite avec Export :\n\n• ajoute vos albums et vos pages (ceux déjà présents sont conservés)\n• remplace votre alarme et vos réglages\n\nEnsuite, reconnectez-vous dans Scrobbling, et activez l\'alarme.</string>
+    <string name="import_text">Restaure une sauvegarde faite avec Export :\n\n• ajoute vos albums, pages et playlists (ceux déjà présents sont conservés)\n• remplace votre alarme et vos réglages\n\nEnsuite, reconnectez-vous dans Scrobbling, et activez l\'alarme.</string>
     <string name="import_button">Choisir le fichier de sauvegarde</string>
     <string name="import_failed">Le fichier n\'a pas pu être lu.</string>
     <string name="import_not_valid">Ce fichier n\'est pas une sauvegarde wakescrobble.</string>
@@ -183,7 +180,6 @@
     <string name="release_saved">« %1$s » est dans la bibliothèque</string>
     <string name="page_saved">« %1$s » est dans Pages</string>
     <string name="deleted">« %1$s » supprimé</string>
-    <string name="alarm_release_on">Vous réveille. Touchez pour le retirer du réveil</string>
     <string name="retry">Réessayer</string>
     <string name="random_alarm_page">Réveil au hasard depuis cette page</string>
     <string name="title_release">Album</string>
@@ -195,17 +191,23 @@
     <string name="name_missing">Ne peut pas être vide</string>
     <string name="apply_to_tracks">Appliquer à tous les titres</string>
     <string name="is_single">Single : scrobbler sans album</string>
-    <string name="queue_release">Ajouter à la file d\'attente</string>
-    <string name="play_release">Lire maintenant, à la place de la file d\'attente</string>
-    <string name="release_queued">« %1$s » ajouté à la file d\'attente</string>
     <string name="track_playing">Titre en cours</string>
-    <string name="title_queue">File d\'attente</string>
-    <string name="queue_empty">Rien à lire pour l\'instant. Dans Bibliothèque, lancez un album, ou ajoutez-le à la file d\'attente avec +.</string>
+    <string name="queue_empty">Cette playlist est vide. Touchez + à côté d\'un album ou d\'un artiste pour l\'ajouter ici.</string>
     <string name="move_track">Déplacer</string>
-    <string name="source_queue">Ma file</string>
     <string name="mode_tags">Tags</string>
-    <string name="alarm_no_queue">La file d\'attente est vide. Dans Bibliothèque, ajoutez-y des albums avec +.</string>
     <string name="tags_help">Touchez un ou plusieurs tags pour trouver les albums qui les ont tous.</string>
+    <string name="title_playlists">Playlists</string>
+    <string name="playlist_default">Ma playlist</string>
+    <string name="playlist_alarm">Réveil</string>
+    <string name="new_playlist">Nouvelle playlist</string>
+    <string name="rename_playlist">Renommer cette playlist</string>
+    <string name="delete_playlist">Supprimer cette playlist</string>
+    <string name="add_to_playlist">Ajouter à la playlist en cours</string>
+    <string name="added_to_playlist">« %1$s » ajouté à %2$s</string>
+    <string name="adding_to_playlist">Ajout de %1$s à %2$s…</string>
+    <string name="playlist_gone">Cette playlist a été supprimée.</string>
+    <string name="nothing_playing">Rien à lire pour l\'instant</string>
+    <string name="alarm_no_track">Cette playlist est vide. Touchez + à côté d\'un album ou d\'un artiste pour l\'ajouter.</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>
@@ -225,5 +227,9 @@
         <item quantity="one">et %1$d autre</item>
         <item quantity="many">et %1$d autres</item>
         <item quantity="other">et %1$d autres</item>
+    </plurals>
+    <plurals name="releases_added">
+        <item quantity="one">%1$d album de %2$s ajouté à %3$s</item>
+        <item quantity="other">%1$d albums de %2$s ajoutés à %3$s</item>
     </plurals>
 </resources>

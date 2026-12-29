@@ -8,11 +8,13 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.BandPage;
+import com.damsmcfly.wakescrobble.model.SearchResult;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.SavedPages;
 
@@ -33,8 +35,7 @@ class SavedPagesPage extends Page {
     @Override
     public void onBindViewHolder(@NonNull RowHolder holder, int position) {
       final BandPage band = bands.get(position);
-      bind(holder.itemView, band);
-      holder.itemView.setOnClickListener(v -> activity.openBand(band, null));
+      bind(activity, holder.itemView, band, null);
     }
 
     @Override
@@ -58,7 +59,11 @@ class SavedPagesPage extends Page {
   }
 
   // Row of an artist or label, also at the top of the search results
-  static void bind(@NonNull View row, @NonNull BandPage band) {
+  // With its releases if they are known
+  static void bind(@NonNull MainActivity activity, @NonNull View row, @NonNull BandPage band, @Nullable List<SearchResult> releases) {
+    row.setOnClickListener(v -> activity.openBand(band, releases));
+    row.findViewById(R.id.band_add_button).setOnClickListener(v -> activity.addToPlaylist(band, releases));
+    row.findViewById(R.id.band_play_button).setOnClickListener(v -> activity.play(band, releases));
     Images.show((ImageView) row.findViewById(R.id.band_image), band.imageUrl, Images.SMALL);
     ((TextView) row.findViewById(R.id.band_name)).setText(band.name);
     ((TextView) row.findViewById(R.id.band_details)).setText(

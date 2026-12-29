@@ -65,6 +65,38 @@
                     android:background="@drawable/top_segment_background"
                     android:text="@string/mode_tags" />
             </RadioGroup>
+
+            <!-- Instead of the title on the playlist page: drop-down list, and new playlist -->
+            <TextView
+                android:id="@+id/playlist_name"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/top_segment_background"
+                android:clickable="true"
+                android:drawablePadding="8dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:singleLine="true"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:visibility="gone"
+                app:drawableEndCompat="@drawable/ic_expand_more_24dp"
+                app:drawableTint="@color/text" />
+
+            <ImageButton
+                android:id="@+id/new_playlist_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/new_playlist"
+                android:src="@drawable/ic_playlist_add_white_24dp"
+                android:visibility="gone"
+                app:tint="@color/text" />
         </LinearLayout>
 
         <!-- Messages float over the page -->
@@ -85,7 +117,7 @@
 
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-        <!-- Player, while there is something to play -->
+        <!-- Player, always there: it opens the playlists -->
         <LinearLayout
             android:id="@+id/player"
             android:layout_width="match_parent"
@@ -93,8 +125,7 @@
             android:background="?attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:visibility="gone">
+            android:paddingHorizontal="8dp">
 
             <ImageView
                 android:id="@+id/player_cover"
@@ -154,7 +185,7 @@
                 android:layout_width="44dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/title_queue"
+                android:contentDescription="@string/title_playlists"
                 android:src="@drawable/ic_queue_24dp"
                 app:tint="@color/text" />
         </LinearLayout>

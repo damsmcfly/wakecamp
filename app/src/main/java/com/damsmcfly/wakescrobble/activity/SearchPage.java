@@ -17,7 +17,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -58,7 +57,7 @@ class SearchPage extends Page {
   private final Button randomButton;
   private final RecyclerView recyclerView;
   private final ReleaseAdapter adapter;
-  private final BandAdapter bandAdapter = new BandAdapter();
+  private final View bandLayout;
   private final Search pageSearch = new Search();
   private final Search tagSearch = new Search();
   // One of the two
@@ -117,7 +116,8 @@ class SearchPage extends Page {
     adapter = new ReleaseAdapter(activity);
     recyclerView = view.findViewById(R.id.search_recycler_view);
     recyclerView.setLayoutManager(new LinearLayoutManager(activity));
-    recyclerView.setAdapter(new ConcatAdapter(bandAdapter, adapter));
+    recyclerView.setAdapter(adapter);
+    bandLayout = view.findViewById(R.id.search_band_layout);
     moreButton.setOnClickListener(v -> load(search, search.cursor));
     randomButton.setOnClickListener(v -> activity.setRandomAlarm(search.query, search.results));
   }
@@ -219,8 +219,34 @@ class SearchPage extends Page {
       isPlayable |= result.isPlayable;
     }
     randomButton.setVisibility(isPlayable ? View.VISIBLE : View.GONE);
-    bandAdapter.setBand(search.band);
+    showBand();
     adapter.setRows(activity.toRows(search.results));
+  }
+
+  // Artist or label found: opens its page, and may be saved
+  private void showBand() {
+    final BandPage band = search.band;
+    bandLayout.setVisibility((band == null) ? View.GONE : View.VISIBLE);
+    if (band == null) {
+      return;
+    }
+    final int color = activity.getColor(R.color.on_accent);
+    final View row = bandLayout.findViewById(R.id.band_row);
+    SavedPagesPage.bind(activity, row, band, new ArrayList<>(search.results));
+    ((TextView) row.findViewById(R.id.band_name)).setTextColor(color);
+    ((TextView) row.findViewById(R.id.band_details)).setTextColor(color);
+    ((ImageButton) row.findViewById(R.id.band_add_button)).setColorFilter(color);
+    ((ImageButton) row.findViewById(R.id.band_play_button)).setColorFilter(color);
+    final boolean isSaved = SavedPages.getInstance(activity).contains(band.url);
+    final ImageButton saveButton = bandLayout.findViewById(R.id.save_band_button);
+    saveButton.setImageResource(isSaved ? R.drawable.ic_done_white_24dp : R.drawable.ic_save_24dp);
+    saveButton.setColorFilter(color);
+    saveButton.setContentDescription(activity.getString(isSaved ? R.string.saved : R.string.save_page));
+    saveButton.setEnabled(!isSaved);
+    saveButton.setOnClickListener(v -> {
+      SavedPages.getInstance(activity).add(0, band);
+      activity.tell(activity.getString(R.string.page_saved, band.name));
+    });
   }
 
   private void showTags() {
@@ -287,65 +313,6 @@ class SearchPage extends Page {
       }
       cursor = answer.results.isEmpty() ? "" : answer.cursor;
       band = answer.band;
-    }
-  }
-
-  // First result, when it is an artist or label: opens its page, and may be saved
-  private final class BandAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-    @Nullable
-    private BandPage band = null;
-    private boolean isSaved = false;
-
-    private void setBand(@Nullable BandPage newBand) {
-      final boolean isNowSaved = (newBand != null) && SavedPages.getInstance(activity).contains(newBand.url);
-      if ((newBand == band) && (isNowSaved == isSaved)) {
-        return;
-      }
-      final boolean had = (band != null);
-      band = newBand;
-      isSaved = isNowSaved;
-      if (had && (band != null)) {
-        notifyItemChanged(0);
-      } else if (had) {
-        notifyItemRemoved(0);
-      } else {
-        notifyItemInserted(0);
-      }
-    }
-
-    @Override
-    @NonNull
-    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-      return new RecyclerView.ViewHolder(activity.getLayoutInflater().inflate(R.layout.row_band_result, parent, false)) {
-      };
-    }
-
-    @Override
-    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-      final BandPage shown = band;
-      if (shown == null) {
-        return;
-      }
-      final int color = activity.getColor(R.color.on_accent);
-      final View row = holder.itemView.findViewById(R.id.band_row);
-      SavedPagesPage.bind(row, shown);
-      ((TextView) row.findViewById(R.id.band_name)).setTextColor(color);
-      ((TextView) row.findViewById(R.id.band_details)).setTextColor(color);
-      row.setOnClickListener(v -> activity.openBand(shown, pageSearch.results));
-      final ImageButton saveButton = holder.itemView.findViewById(R.id.save_band_button);
-      saveButton.setImageResource(isSaved ? R.drawable.ic_done_white_24dp : R.drawable.ic_save_24dp);
-      saveButton.setColorFilter(color);
-      saveButton.setContentDescription(activity.getString(isSaved ? R.string.saved : R.string.save_page));
-      saveButton.setEnabled(!isSaved);
-      saveButton.setOnClickListener(v -> {
-        SavedPages.getInstance(activity).add(0, shown);
-        activity.tell(activity.getString(R.string.page_saved, shown.name));
-      });
-    }
-
-    @Override
-    public int getItemCount() {
-      return (band == null) ? 0 : 1;
     }
   }
 }

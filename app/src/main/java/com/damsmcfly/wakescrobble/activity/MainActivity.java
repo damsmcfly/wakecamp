@@ -35,6 +35,7 @@ import androidx.media3.session.SessionToken;
 
 import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.BandPage;
+import com.damsmcfly.wakescrobble.model.Playlist;
 import com.damsmcfly.wakescrobble.model.Release;
 import com.damsmcfly.wakescrobble.model.SearchQuery;
 import com.damsmcfly.wakescrobble.model.SearchResult;
@@ -45,6 +46,7 @@ import com.damsmcfly.wakescrobble.service.History;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.Library;
 import com.damsmcfly.wakescrobble.service.PlayerService;
+import com.damsmcfly.wakescrobble.service.Playlists;
 import com.damsmcfly.wakescrobble.service.SavedPages;
 import com.damsmcfly.wakescrobble.service.Settings;
 import com.damsmcfly.wakescrobble.service.Speakers;
@@ -75,6 +77,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   private static final int TAB_LIBRARY = 2;
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
+  // Artists have many: not all are added at once
+  private static final int MAX_ADDED = 20;
+  // Apart from the others: adding an artist takes a while
+  private final ExecutorService playlistExecutor = Executors.newSingleThreadExecutor();
   // Releases being read to be saved
   private final Set<String> saving = new HashSet<>();
   private final Runnable pageListener = this::showPage;
@@ -93,8 +99,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   private BandReleasesPage bandReleasesPage;
   // Opened from any list
   private ReleasePage releasePage;
-  private QueuePage queuePage;
-  private AlarmPage alarmPage;
+  private PlaylistPage playlistPage;
   // Pages to go back to, the latest one last; each only once
   private final List<Page> backPages = new ArrayList<>();
   // Shown, or below the page shown
@@ -156,10 +161,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     pages = new Page[]{new SearchPage(this), new SavedPagesPage(this), new LibraryPage(this), new HistoryPage(this), new SpeakersPage(this)};
     bandReleasesPage = new BandReleasesPage(this);
     releasePage = new ReleasePage(this);
-    queuePage = new QueuePage(this);
+    playlistPage = new PlaylistPage(this);
     final Files files = new Files(this);
-    alarmPage = new AlarmPage(this);
-    menuPages.put(R.id.menu_alarm, alarmPage);
+    menuPages.put(R.id.menu_alarm, new AlarmPage(this));
     menuPages.put(R.id.menu_sleep, new SleepPage(this));
     menuPages.put(R.id.menu_scrobble, new ScrobblePage(this));
     menuPages.put(R.id.menu_settings, new SettingsPage(this));
@@ -225,10 +229,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       }
     });
     findViewById(R.id.player_queue).setOnClickListener(v -> {
-      if (page == queuePage) {
+      if (page == playlistPage) {
         goBack();
       } else {
-        openPage(queuePage);
+        openPage(playlistPage);
       }
     });
     // Alarm screen, also when Android doesn't open it (phone in use, notifications off)
@@ -265,6 +269,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     super.onStart();
     isVisible = true;
     Library.getInstance(this).addListener(pageListener);
+    Playlists.getInstance(this).addListener(pageListener);
     SavedPages.getInstance(this).addListener(pageListener);
     History.getInstance(this).addListener(pageListener);
     Speakers.getInstance(this).addListener(pageListener);
@@ -293,6 +298,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     super.onStop();
     isVisible = false;
     Library.getInstance(this).removeListener(pageListener);
+    Playlists.getInstance(this).removeListener(pageListener);
     SavedPages.getInstance(this).removeListener(pageListener);
     History.getInstance(this).removeListener(pageListener);
     Speakers.getInstance(this).removeListener(pageListener);
@@ -311,6 +317,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   protected void onDestroy() {
     super.onDestroy();
     executor.shutdown();
+    playlistExecutor.shutdownNow();
   }
 
   // Null while connecting
@@ -324,12 +331,15 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return playingCard;
   }
 
-  void openQueue() {
-    openPage(queuePage);
+  void openPlaylist(@NonNull String id) {
+    Playlists.getInstance(this).setCurrent(id);
+    openPage(playlistPage);
   }
 
-  void showReleases() {
-    openPage(pages[TAB_LIBRARY]);
+  // Current track of the player in this playlist, -1 if it plays something else
+  int getPlayingIndex(@NonNull String playlistId) {
+    return ((controller != null) && (controller.getMediaItemCount() > 0) &&
+      playlistId.equals(controller.getSessionExtras().getString(PlayerService.EXTRA_PLAYLIST))) ? controller.getCurrentMediaItemIndex() : -1;
   }
 
   void hideKeyboard(@NonNull View view) {
@@ -405,15 +415,89 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   }
 
   @Override
-  public void onQueue(@NonNull ReleaseAdapter.Row row) {
-    queue(row.url, row.title);
+  public void onAdd(@NonNull ReleaseAdapter.Row row) {
+    addToPlaylist(row.url, row.title);
   }
 
-  // Whole release, after what is already there
-  void queue(@NonNull String url, @NonNull String title) {
+  // Whole release, at the end of the current playlist
+  void addToPlaylist(@NonNull String url, @NonNull String title) {
+    final Playlist playlist = Playlists.getInstance(this).getCurrent();
+    playlistExecutor.execute(() -> {
+      final int message = addNow(playlist.id, url);
+      handler.post(() -> tellIfVisible((message == 0) ? getString(R.string.added_to_playlist, title, playlist.name) : getString(message)));
+    });
+  }
+
+  // Its latest releases, one after the other
+  void addToPlaylist(@NonNull BandPage band, @Nullable List<SearchResult> releases) {
+    final Playlist playlist = Playlists.getInstance(this).getCurrent();
+    tell(getString(R.string.adding_to_playlist, band.name, playlist.name));
+    playlistExecutor.execute(() -> {
+      int count = 0;
+      int total = 0;
+      try {
+        for (final SearchResult result : (releases == null) ? Bandcamp.search(band.toQuery(), "").results : releases) {
+          if (Thread.interrupted()) {
+            return;
+          }
+          if (result.isPlayable && (total < MAX_ADDED)) {
+            total++;
+            count += (addNow(playlist.id, result.url) == 0) ? 1 : 0;
+          }
+        }
+      } catch (Exception exception) {
+        Log.w(LOG_TAG, "Page could not be read", exception);
+      }
+      final int added = count;
+      handler.post(() -> tellIfVisible((added == 0) ? getString(R.string.page_failed, band.getAddress()) :
+        getResources().getQuantityString(R.plurals.releases_added, added, added, band.name, playlist.name)));
+    });
+  }
+
+  // Blocking. Returns the error, 0 without any.
+  private int addNow(@NonNull String playlistId, @NonNull String url) {
+    try {
+      final Release fresh = Bandcamp.getRelease(url);
+      final Release saved = Library.getInstance(this).get(url);
+      // With the user's corrections
+      final Release release = (saved == null) ? fresh : saved.withStreams(fresh);
+      if (release.getPlayable().isEmpty()) {
+        return R.string.no_stream;
+      }
+      return Playlists.getInstance(this).add(playlistId, release) ? 0 : R.string.playlist_gone;
+    } catch (Exception exception) {
+      Log.w(LOG_TAG, "Release could not be read", exception);
+      return R.string.save_failed;
+    }
+  }
+
+  private void tellIfVisible(@NonNull String message) {
+    if (isVisible) {
+      tell(message);
+    }
+  }
+
+  // Releases of an artist or label, from the latest one
+  void play(@NonNull BandPage band, @Nullable List<SearchResult> releases) {
     final Bundle args = new Bundle();
-    args.putString(PlayerService.EXTRA_URL, url);
-    send(PlayerService.COMMAND_QUEUE, args, () -> tell(getString(R.string.release_queued, title)));
+    args.putString(PlayerService.EXTRA_URL, band.url);
+    if (releases != null) {
+      final ArrayList<String> urls = new ArrayList<>();
+      for (final SearchResult result : releases) {
+        if (result.isPlayable) {
+          urls.add(result.url);
+        }
+      }
+      args.putStringArrayList(PlayerService.EXTRA_RELEASES, urls);
+    }
+    send(PlayerService.COMMAND_PLAY_BAND, args);
+  }
+
+  void playPlaylist(@NonNull String id, long itemUid) {
+    final Bundle args = new Bundle();
+    args.putString(PlayerService.EXTRA_PLAYLIST, id);
+    args.putLong(PlayerService.EXTRA_ITEM, itemUid);
+    send(PlayerService.COMMAND_PLAY_PLAYLIST, args);
   }
 
   // From this track, 0 for the first one
@@ -421,11 +505,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     final Bundle args = new Bundle();
     args.putString(PlayerService.EXTRA_URL, url);
     args.putLong(PlayerService.EXTRA_TRACK, trackId);
-    send(PlayerService.COMMAND_PLAY, args, () -> {
-    });
+    send(PlayerService.COMMAND_PLAY, args);
   }
 
-  private void send(@NonNull String command, @NonNull Bundle args, @NonNull Runnable onSuccess) {
+  private void send(@NonNull String command, @NonNull Bundle args) {
     if (controller == null) {
       return;
     }
@@ -433,13 +516,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     result.addListener(() -> {
       try {
         final int code = result.get().resultCode;
-        // Skipped: another release was played in the meantime
-        if (!isVisible || (code == SessionResult.RESULT_INFO_SKIPPED)) {
-          return;
-        }
-        if (code == SessionResult.RESULT_SUCCESS) {
-          onSuccess.run();
-        } else {
+        if (isVisible && (code != SessionResult.RESULT_SUCCESS)) {
           tell(getString((code == SessionError.ERROR_NOT_SUPPORTED) ? R.string.no_stream : R.string.play_failed));
         }
       } catch (Exception exception) {
@@ -450,19 +527,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   @Override
   public void onAction(@NonNull ReleaseAdapter.Row row) {
-    switch (row.action) {
-      case SAVE:
-        save(row.url);
-        break;
-      case ALARM_OFF:
-        // The alarm plays what was just chosen
-        new AlarmSettings(this).setSource(AlarmSettings.SOURCE_RELEASES);
-        Library.getInstance(this).setAlarm(row.url, true);
-        break;
-      case ALARM_ON:
-        Library.getInstance(this).setAlarm(row.url, false);
-        break;
-      default:
+    if (row.action == ReleaseAdapter.Action.SAVE) {
+      save(row.url);
     }
   }
 
@@ -533,11 +599,15 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     tab = Math.max(0, index);
     contentView.removeAllViews();
     contentView.addView(page.view);
-    // The search page has its two buttons instead of a title
+    // The search and playlist pages have their own top bar
+    final boolean isSearch = (page == pages[0]);
+    final boolean isPlaylist = (page == playlistPage);
     final TextView titleTextView = findViewById(R.id.title);
     titleTextView.setText(page.getTitle());
-    titleTextView.setVisibility((page == pages[0]) ? View.GONE : View.VISIBLE);
-    findViewById(R.id.search_mode_radio_group).setVisibility((page == pages[0]) ? View.VISIBLE : View.GONE);
+    titleTextView.setVisibility((isSearch || isPlaylist) ? View.GONE : View.VISIBLE);
+    findViewById(R.id.search_mode_radio_group).setVisibility(isSearch ? View.VISIBLE : View.GONE);
+    findViewById(R.id.playlist_name).setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
+    findViewById(R.id.new_playlist_button).setVisibility(isPlaylist ? View.VISIBLE : View.GONE);
     final ImageButton menuButton = findViewById(R.id.menu_button);
     menuButton.setImageResource(isTab(page) ? R.drawable.ic_menu_24dp : R.drawable.ic_back_24dp);
     menuButton.setContentDescription(getString(isTab(page) ? R.string.menu : R.string.back));
@@ -583,15 +653,18 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
 
   private void showPlayer() {
     final boolean isShown = (controller != null) && (controller.getMediaItemCount() > 0);
-    playerView.setVisibility(isShown ? View.VISIBLE : View.GONE);
+    playButton.setVisibility(isShown ? View.VISIBLE : View.GONE);
+    findViewById(R.id.player_next).setVisibility(isShown ? View.VISIBLE : View.GONE);
+    playerArtistTextView.setVisibility(isShown ? View.VISIBLE : View.GONE);
     playingCard.setPlayer(isShown ? controller : null);
-    queuePage.setPlayer(isShown ? controller : null);
-    if (page == alarmPage) {
-      alarmPage.onQueueChanged();
+    if (page == playlistPage) {
+      playlistPage.onShow();
     }
     final MediaItem mediaItem = isShown ? controller.getCurrentMediaItem() : null;
     releasePage.setPlaying((mediaItem == null) ? "" : mediaItem.mediaId);
     if (!isShown) {
+      playerTitleTextView.setText((controller == null) ? "" : getString(R.string.nothing_playing));
+      Images.show(playerCoverImageView, null, Images.SMALL);
       return;
     }
     final MediaMetadata metadata = controller.getMediaMetadata();

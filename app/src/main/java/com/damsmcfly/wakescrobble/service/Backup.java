@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 
 import com.damsmcfly.wakescrobble.model.BandPage;
+import com.damsmcfly.wakescrobble.model.Playlist;
 import com.damsmcfly.wakescrobble.model.Release;
 
 import org.json.JSONArray;
@@ -18,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// The user's releases with their tags, pages, alarm and settings, in one JSON file.
+// The user's releases with their tags, pages, playlists, alarm and settings, in one JSON file.
 // Logins (Last.fm session and API keys, ListenBrainz token) are never saved.
 public final class Backup {
   private static final String FORMAT = "wakescrobble-backup";
@@ -45,6 +46,7 @@ public final class Backup {
       .put("version", VERSION)
       .put("releases", releases)
       .put("pages", pages)
+      .put("playlists", Playlists.getInstance(context).toJson())
       .put("alarm", read(AlarmSettings.getPreferences(context), AlarmSettings.SAVED_KEYS))
       .put("accounts", read(Scrobbler.getPreferences(context), ACCOUNTS))
       .put("settings", read(Settings.get(context), SETTINGS))
@@ -75,10 +77,21 @@ public final class Backup {
         SavedPages.getInstance(context).add(Integer.MAX_VALUE, page);
       }
     }
+    final JSONObject jsonPlaylists = backup.optJSONObject("playlists");
+    final List<Playlist> playlists = (jsonPlaylists == null) ? null : Playlist.fromJson(jsonPlaylists);
     AlarmScheduler.turnOff(context);
     write(AlarmSettings.getPreferences(context), AlarmSettings.SAVED_KEYS, backup.optJSONObject("alarm"));
     write(Scrobbler.getPreferences(context), ACCOUNTS, backup.optJSONObject("accounts"));
     write(Settings.get(context), SETTINGS, backup.optJSONObject("settings"));
+    if (playlists != null) {
+      Playlists.getInstance(context).addAll(playlists);
+    } else {
+      final String alarmId = Playlists.getInstance(context).addAlarmReleases(releases);
+      final AlarmSettings settings = new AlarmSettings(context);
+      if ((alarmId != null) && (settings.getSource() != AlarmSettings.SOURCE_SEARCH)) {
+        settings.setPlaylist(alarmId);
+      }
+    }
     return Library.getInstance(context).addAll(releases);
   }
 

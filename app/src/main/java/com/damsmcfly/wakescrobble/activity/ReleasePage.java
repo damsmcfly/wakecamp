@@ -18,13 +18,11 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
 import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.Release;
 import com.damsmcfly.wakescrobble.model.Tagger;
 import com.damsmcfly.wakescrobble.model.Track;
-import com.damsmcfly.wakescrobble.service.AlarmSettings;
 import com.damsmcfly.wakescrobble.service.Bandcamp;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.Library;
@@ -34,7 +32,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.BooleanSupplier;
 
 // A release as a playlist: a tapped track is played, a pencil corrects its tags.
 // A correction saves the release in the library.
@@ -70,9 +67,9 @@ class ReleasePage extends Page {
     retryButton.setOnClickListener(v -> load());
     view.findViewById(R.id.release_web_button).setOnClickListener(v -> UiUtils.openWeb(activity, url));
     view.findViewById(R.id.release_play_button).setOnClickListener(v -> activity.play(url, 0));
-    view.findViewById(R.id.release_queue_button).setOnClickListener(v -> {
+    view.findViewById(R.id.release_add_button).setOnClickListener(v -> {
       if (release != null) {
-        activity.queue(url, release.title);
+        activity.addToPlaylist(url, release.title);
       }
     });
     actionButton.setOnClickListener(v -> onAction());
@@ -166,11 +163,10 @@ class ReleasePage extends Page {
     final boolean isPlayable = !areStreamsKnown || !shown.getPlayable().isEmpty();
     view.findViewById(R.id.release_buttons_layout).setVisibility(isPlayable ? View.VISIBLE : View.GONE);
     view.findViewById(R.id.release_no_stream).setVisibility(isPlayable ? View.GONE : View.VISIBLE);
-    final ReleaseAdapter.Action action = !isSaved ? ReleaseAdapter.Action.SAVE :
-      shown.isAlarm ? ReleaseAdapter.Action.ALARM_ON : ReleaseAdapter.Action.ALARM_OFF;
+    final ReleaseAdapter.Action action = isSaved ? ReleaseAdapter.Action.SAVED : ReleaseAdapter.Action.SAVE;
     actionButton.setImageResource(action.icon);
     actionButton.setColorFilter(activity.getColor(action.color));
-    actionButton.setAlpha((action == ReleaseAdapter.Action.ALARM_OFF) ? 0.45f : 1f);
+    actionButton.setEnabled(!isSaved);
     actionButton.setContentDescription(activity.getString(action.description));
     // Tracks
     tracksLayout.removeAllViews();
@@ -222,20 +218,10 @@ class ReleasePage extends Page {
     }
   }
 
-  // Saves it; once saved, wakes up to it or not
   private void onAction() {
-    if (release == null) {
-      return;
-    }
-    final Library library = Library.getInstance(activity);
-    if (!isSaved) {
-      library.put(release.copy());
+    if ((release != null) && !isSaved) {
+      Library.getInstance(activity).put(release.copy());
       activity.tell(activity.getString(R.string.release_saved, release.title));
-    } else {
-      if (!release.isAlarm) {
-        new AlarmSettings(activity).setSource(AlarmSettings.SOURCE_RELEASES);
-      }
-      library.setAlarm(release.url, !release.isAlarm);
     }
   }
 
@@ -264,7 +250,7 @@ class ReleasePage extends Page {
       isSame &= (track.album == null);
     }
     allCheckBox.setChecked(isSame);
-    showDialog(R.string.edit_release, form, nameEditText, () -> {
+    UiUtils.showForm(activity, R.string.edit_release, form, nameEditText, () -> {
       final String title = getText(nameEditText);
       if (title.isEmpty()) {
         nameEditText.setError(activity.getString(R.string.name_missing));
@@ -292,7 +278,7 @@ class ReleasePage extends Page {
       isSame &= track.artist.isEmpty() || track.artist.equals(corrected.artist);
     }
     allCheckBox.setChecked(isSame);
-    showDialog(R.string.edit_artist, form, nameEditText, () -> {
+    UiUtils.showForm(activity, R.string.edit_artist, form, nameEditText, () -> {
       final String artist = getText(nameEditText);
       if (artist.isEmpty()) {
         nameEditText.setError(activity.getString(R.string.name_missing));
@@ -318,7 +304,7 @@ class ReleasePage extends Page {
         titleEditText.setText(track.title);
         artistEditText.setText(track.artist.isEmpty() ? corrected.artist : track.artist);
         albumEditText.setText(corrected.getAlbum(track));
-        showDialog(R.string.edit_track, form, titleEditText, () -> {
+        UiUtils.showForm(activity, R.string.edit_track, form, titleEditText, () -> {
           final String title = getText(titleEditText);
           final String artist = getText(artistEditText);
           if (title.isEmpty() || artist.isEmpty()) {
@@ -355,22 +341,5 @@ class ReleasePage extends Page {
   @NonNull
   private static String getText(@NonNull EditText editText) {
     return Tagger.clean(editText.getText().toString());
-  }
-
-  // Closed once saved; stays open if something is missing
-  private void showDialog(int title, @NonNull View form, @NonNull EditText firstEditText, @NonNull BooleanSupplier onSave) {
-    final AlertDialog dialog = new AlertDialog.Builder(activity)
-      .setTitle(title)
-      .setView(form)
-      .setPositiveButton(R.string.save, null)
-      .setNegativeButton(android.R.string.cancel, null)
-      .create();
-    dialog.show();
-    firstEditText.setSelection(firstEditText.length());
-    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-      if (onSave.getAsBoolean()) {
-        dialog.dismiss();
-      }
-    });
   }
 }

@@ -40,13 +40,19 @@ import androidx.media3.session.SessionResult;
 
 import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.activity.MainActivity;
+import com.damsmcfly.wakescrobble.model.ListSync;
 import com.damsmcfly.wakescrobble.model.Listen;
+import com.damsmcfly.wakescrobble.model.Playlist;
 import com.damsmcfly.wakescrobble.model.Release;
+import com.damsmcfly.wakescrobble.model.SearchQuery;
+import com.damsmcfly.wakescrobble.model.SearchResult;
 import com.damsmcfly.wakescrobble.model.Track;
 import com.damsmcfly.wakescrobble.upnp.Device;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.SettableFuture;
+
+import org.json.JSONException;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -61,17 +67,24 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 // Plays releases, one after the other, and tells Scrobbler. Main thread, except loading.
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerService extends MediaSessionService {
-  // Plays the release at EXTRA_URL, from EXTRA_TRACK if there is one. It replaces the queue, unless the track is already in it.
+  // Plays the release at EXTRA_URL, from EXTRA_TRACK if there is one
   public static final String COMMAND_PLAY = "com.damsmcfly.wakescrobble.PLAY";
   public static final String EXTRA_URL = "url";
   // Bandcamp's id of the track
   public static final String EXTRA_TRACK = "track";
-  // Adds the release at EXTRA_URL after the others; never starts the music by itself
-  public static final String COMMAND_QUEUE = "com.damsmcfly.wakescrobble.QUEUE";
+  // Plays the releases of the artist or label at EXTRA_URL, or those in EXTRA_RELEASES if they are known
+  public static final String COMMAND_PLAY_BAND = "com.damsmcfly.wakescrobble.PLAY_BAND";
+  public static final String EXTRA_RELEASES = "releases";
+  // Plays the playlist EXTRA_PLAYLIST, from the item EXTRA_ITEM
+  public static final String COMMAND_PLAY_PLAYLIST = "com.damsmcfly.wakescrobble.PLAY_PLAYLIST";
+  // Also a session extra: the playlist in the player, none if it plays something else
+  public static final String EXTRA_PLAYLIST = "playlist";
+  public static final String EXTRA_ITEM = "item";
   // Plays the alarm's releases, or goes on with them
   static final String COMMAND_ALARM = "com.damsmcfly.wakescrobble.ALARM";
   static final String EXTRA_SAME_RELEASE = "same_release";
@@ -90,10 +103,11 @@ public class PlayerService extends MediaSessionService {
   private static final long FADE_STEP_MS = 100;
   // A release whose streams fail again so soon is skipped
   private static final long REFRESH_GAP_MS = 10 * 60_000;
-  private static final long SAVE_DELAY_MS = 1000;
   // Address of a track whose stream is still to be read from Bandcamp: fails without any request
   private static final String NO_STREAM_SCHEME = "wakescrobble";
   private static final String NO_STREAM = NO_STREAM_SCHEME + ":none";
+  // Not streamed (any more) by Bandcamp: skipped
+  private static final String NOT_STREAMED = NO_STREAM_SCHEME + ":never";
   private static final AudioAttributes MEDIA = new AudioAttributes.Builder()
     .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build();
   // Alarm volume. Also, Android 17 mutes playback started in the background, except alarms.
@@ -114,11 +128,12 @@ public class PlayerService extends MediaSessionService {
   private Speakers speakers;
   private final Runnable speakersListener = this::onSpeakerChange;
   private final Runnable libraryListener = this::updateTags;
-  private final Runnable queueSaver = this::saveQueue;
-  // Repeated only while the alarm rings
+  private final Runnable playlistsListener = this::syncPlaylist;
+  // Repeated, and maybe shuffled, only while the alarm rings
   private final Observer<Boolean> ringingObserver = isRinging -> {
     if (!isRinging) {
       phonePlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
+      phonePlayer.setShuffleModeEnabled(false);
     }
   };
   private final Runnable sleepRunnable = () -> {
@@ -129,14 +144,16 @@ public class PlayerService extends MediaSessionService {
   private Scrobbler scrobbler;
   private AudioManager audioManager;
   private boolean isAlarm;
-  // The alarm plays the user's queue
-  private boolean isQueueAlarm;
-  // The playlist was not made by an alarm: not deleted when one is dismissed
-  private boolean isUserQueue;
+  // The alarm plays a playlist
+  private boolean isPlaylistAlarm;
+  // Playlist in the player, which follows its changes; null while it plays something else
+  @Nullable
+  private String playingId = null;
+  private long sleepTime = 0;
   // Only the latest request counts
   private int loadId = 0;
-  // Changes when the playlist is replaced: what was to be added to the former one is dropped
-  private int playlistId = 0;
+  // Changes when the tracks are replaced: what was to be done to the former ones is dropped
+  private int contentId = 0;
   private boolean isLoading;
   // Release whose streams are being read again, for the current track or the next one
   @Nullable
@@ -185,7 +202,6 @@ public class PlayerService extends MediaSessionService {
       }
       appendIfNeeded();
       resolveNext();
-      saveQueueSoon();
     }
 
     @Override
@@ -195,9 +211,11 @@ public class PlayerService extends MediaSessionService {
       if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED || !isRefreshing) {
         scrobbler.onTrack(toListen(mediaItem));
       }
+      if ((playingId != null) && (mediaItem != null)) {
+        Playlists.getInstance(PlayerService.this).setIndex(playingId, getUid(mediaItem));
+      }
       appendIfNeeded();
       resolveNext();
-      saveQueueSoon();
     }
 
     @Override
@@ -241,7 +259,8 @@ public class PlayerService extends MediaSessionService {
       if (info.getPackageName().equals(getPackageName())) {
         commands = commands.buildUpon()
           .add(new SessionCommand(COMMAND_PLAY, Bundle.EMPTY))
-          .add(new SessionCommand(COMMAND_QUEUE, Bundle.EMPTY))
+          .add(new SessionCommand(COMMAND_PLAY_BAND, Bundle.EMPTY))
+          .add(new SessionCommand(COMMAND_PLAY_PLAYLIST, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_ALARM, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_PAUSE, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_STOP, Bundle.EMPTY))
@@ -249,23 +268,6 @@ public class PlayerService extends MediaSessionService {
           .build();
       }
       return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS);
-    }
-
-    // Undo of a deletion: the app only knows the media id, the stream is here
-    @Override
-    @NonNull
-    public ListenableFuture<List<MediaItem>> onAddMediaItems(
-      @NonNull MediaSession mediaSession, @NonNull MediaSession.ControllerInfo info, @NonNull List<MediaItem> mediaItems) {
-      final List<MediaItem> items = new ArrayList<>();
-      for (final MediaItem mediaItem : mediaItems) {
-        final Entry entry = entries.get(mediaItem.mediaId);
-        final MediaItem withStream = (entry == null) ? null : withStream(mediaItem);
-        if (withStream == null) {
-          return Futures.immediateFailedFuture(new UnsupportedOperationException());
-        }
-        items.add(withStream.buildUpon().setMediaMetadata(toMetadata(entry.release, entry.track)).build());
-      }
-      return Futures.immediateFuture(items);
     }
 
     @Override
@@ -280,8 +282,12 @@ public class PlayerService extends MediaSessionService {
             break;
           }
           return play(() -> Collections.singletonList(url), false, trackId);
-        case COMMAND_QUEUE:
-          return addToQueue(args.getString(EXTRA_URL, ""));
+        case COMMAND_PLAY_BAND:
+          final String bandUrl = args.getString(EXTRA_URL, "");
+          final List<String> urls = args.getStringArrayList(EXTRA_RELEASES);
+          return play(() -> (urls == null) ? readBand(bandUrl) : urls, false, 0);
+        case COMMAND_PLAY_PLAYLIST:
+          return playPlaylist(args.getString(EXTRA_PLAYLIST, ""), args.getLong(EXTRA_ITEM), false);
         case COMMAND_ALARM:
           return playAlarm(args.getBoolean(EXTRA_SAME_RELEASE));
         case COMMAND_PAUSE:
@@ -338,6 +344,7 @@ public class PlayerService extends MediaSessionService {
     speakers = Speakers.getInstance(this);
     speakers.addListener(speakersListener);
     Library.getInstance(this).addListener(libraryListener);
+    Playlists.getInstance(this).addListener(playlistsListener);
     session = new MediaSession.Builder(this, player)
       .setCallback(sessionCallback)
       .setSessionActivity(PendingIntent.getActivity(
@@ -350,19 +357,19 @@ public class PlayerService extends MediaSessionService {
       .build();
     provider.setSmallIcon(R.drawable.ic_album_white_24dp);
     setMediaNotificationProvider(provider);
-    restoreQueue();
+    loadCurrentPlaylist();
     AlarmService.isRinging().observeForever(ringingObserver);
   }
 
   @Override
   public void onDestroy() {
-    saveQueue();
     AlarmService.isRinging().removeObserver(ringingObserver);
     loadId++;
     handler.removeCallbacksAndMessages(null);
     executor.shutdownNow();
     speakers.removeListener(speakersListener);
     Library.getInstance(this).removeListener(libraryListener);
+    Playlists.getInstance(this).removeListener(playlistsListener);
     scrobbler.onPlaying(false);
     scrobbler.onTrack(null);
     audioManager.abandonAudioFocusRequest(focusRequest);
@@ -388,33 +395,64 @@ public class PlayerService extends MediaSessionService {
     }
     if (isSameRelease && isAlarm && (player.getMediaItemCount() > 0) && (player.getPlaybackState() != Player.STATE_ENDED)) {
       startFade();
+      setRepeat();
       audioManager.requestAudioFocus(focusRequest);
       player.prepare();
       player.play();
       return success();
     }
-    if ((new AlarmSettings(this).getSource() == AlarmSettings.SOURCE_QUEUE) && (player.getMediaItemCount() > 0)) {
-      return playQueueAlarm();
+    final AlarmSettings settings = new AlarmSettings(this);
+    final Playlist playlist = settings.getPlaylist(Playlists.getInstance(this));
+    // Rather the other one than silence
+    if (settings.getSource() == AlarmSettings.SOURCE_PLAYLIST) {
+      return orElse(playPlaylist(playlist.id, getUidToRing(playlist, settings.isShuffle()), true),
+        () -> play(() -> AlarmPicker.pick(this, false), true, 0));
     }
-    return play(() -> AlarmPicker.pick(this, isSameRelease), true, 0);
+    return orElse(play(() -> AlarmPicker.pick(this, isSameRelease), true, 0),
+      () -> playPlaylist(playlist.id, getUidToRing(playlist, settings.isShuffle()), true));
   }
 
-  // The user's queue, from its current track, or from the first release after it that can be read
+  // The second one only if the first one fails, and nothing else was asked in the meantime
   @NonNull
-  private ListenableFuture<SessionResult> playQueueAlarm() {
+  private ListenableFuture<SessionResult> orElse(
+    @NonNull ListenableFuture<SessionResult> first, @NonNull Supplier<ListenableFuture<SessionResult>> second) {
+    final int id = loadId;
+    return Futures.transformAsync(first, result ->
+      ((result.resultCode == SessionResult.RESULT_SUCCESS) || (id != loadId)) ? Futures.immediateFuture(result) : second.get(), handler::post);
+  }
+
+  private static long getUidToRing(@NonNull Playlist playlist, boolean isShuffle) {
+    return playlist.items.isEmpty() ? 0 :
+      playlist.items.get(isShuffle ? (int) (Math.random() * playlist.items.size()) : playlist.index).uid;
+  }
+
+  // From this item, or the first one after it that can be played; for an alarm, whatever its release
+  @NonNull
+  private ListenableFuture<SessionResult> playPlaylist(@NonNull String playlistId, long uid, boolean isForAlarm) {
+    final Playlists playlists = Playlists.getInstance(this);
+    final Playlist playlist = playlists.get(playlistId);
+    final int start = (playlist == null) ? -1 : playlist.indexOf(uid);
+    if (start < 0) {
+      return Futures.immediateFuture(new SessionResult(SessionError.ERROR_BAD_VALUE));
+    }
+    // Already in the player. An alarm gives way to normal playback, at the media volume.
+    if (!isForAlarm && !isAlarm && !isLoading && playlistId.equals(playingId)) {
+      syncPlaylist();
+      player.seekTo(start, 0);
+      player.prepare();
+      player.play();
+      return success();
+    }
     final int id = ++loadId;
     final SettableFuture<SessionResult> result = SettableFuture.create();
     isLoading = true;
     isAppending = false;
-    isAlarm = true;
-    final int count = player.getMediaItemCount();
-    final int start = (player.getPlaybackState() == Player.STATE_ENDED) ? 0 : player.getCurrentMediaItemIndex();
+    recoveringUrl = null;
+    contentId++;
+    isAlarm = isForAlarm;
     final Set<String> urls = new LinkedHashSet<>();
-    for (int i = 0; i < count; i++) {
-      final Entry entry = entries.get(player.getMediaItemAt((start + i) % count).mediaId);
-      if (entry != null) {
-        urls.add(entry.release.url);
-      }
+    for (int i = 0; i < (isForAlarm ? playlist.items.size() : 1); i++) {
+      urls.add(playlist.items.get((start + i) % playlist.items.size()).release.url);
     }
     executor.execute(() -> {
       Release release = null;
@@ -430,91 +468,155 @@ public class PlayerService extends MediaSessionService {
           return;
         }
         isLoading = false;
-        if ((first != null) && ringQueue(first, start)) {
-          result.set(new SessionResult(SessionResult.RESULT_SUCCESS));
-        } else {
-          // Rather something else than silence
-          result.setFuture(play(() -> AlarmPicker.pick(this, false), true, 0));
+        // It may have been changed since
+        final Playlist latest = playlists.get(playlistId);
+        if ((first == null) || (latest == null)) {
+          result.set(new SessionResult(SessionError.ERROR_IO));
+          return;
         }
+        final int from = Math.max(0, latest.indexOf(uid));
+        for (int i = 0; i < latest.items.size(); i++) {
+          final int index = (from + i) % latest.items.size();
+          final Playlist.Item item = latest.items.get(index);
+          final Track track = first.getTrack(item.track.id);
+          if (item.release.url.equals(first.url) && (track != null) && !track.streamUrl.isEmpty()) {
+            clearContent();
+            final List<MediaItem> items = toMediaItems(latest);
+            setStreams(first);
+            items.replaceAll(this::withStream);
+            refreshTimes.put(first.url, System.currentTimeMillis());
+            setPlayingId(playlistId);
+            start(items, index);
+            result.set(new SessionResult(SessionResult.RESULT_SUCCESS));
+            return;
+          }
+        }
+        result.set(new SessionResult(SessionError.ERROR_NOT_SUPPORTED));
       });
     });
     return result;
   }
 
-  // False if none of the release's tracks can be played
-  private boolean ringQueue(@NonNull Release release, int start) {
-    setStreams(release);
-    final List<MediaItem> items = new ArrayList<>();
-    int index = -1;
-    int firstIndex = -1;
-    for (int i = 0; i < player.getMediaItemCount(); i++) {
-      final MediaItem item = withStream(player.getMediaItemAt(i));
-      if (item != null) {
-        if (item.mediaId.startsWith(toMediaId(release.url, ""))) {
-          firstIndex = (firstIndex < 0) ? items.size() : firstIndex;
-          index = ((index < 0) && (i >= start)) ? items.size() : index;
-        }
-        items.add(item);
-      }
-    }
-    if (firstIndex < 0) {
-      return false;
-    }
-    refreshTimes.put(release.url, System.currentTimeMillis());
-    isPausedByFocus = false;
-    isQueueAlarm = true;
-    isUserQueue = true;
-    player.stop();
-    setSleep(0);
-    phonePlayer.setAudioAttributes(ALARM, false);
-    audioManager.requestAudioFocus(focusRequest);
-    choosePlayer();
-    startFade();
-    // Goes on until it is dismissed
-    phonePlayer.setRepeatMode(Player.REPEAT_MODE_ALL);
-    player.setMediaItems(items, (index < 0) ? firstIndex : index, 0);
-    player.prepare();
-    player.play();
-    return true;
-  }
-
-  // As it was when the player was last used, stopped
-  private void restoreQueue() {
-    final SavedQueue saved = SavedQueue.load(this);
-    if (saved.items.isEmpty()) {
+  // In an empty player: ready to be played, stopped
+  private void loadCurrentPlaylist() {
+    final Playlist playlist = Playlists.getInstance(this).getCurrent();
+    if ((player.getMediaItemCount() > 0) || isLoading || playlist.items.isEmpty()) {
       return;
     }
+    clearContent();
+    isAlarm = false;
+    player.pause();
+    phonePlayer.setAudioAttributes(MEDIA, true);
+    choosePlayer();
+    startFade();
+    setPlayingId(playlist.id);
+    player.setMediaItems(toMediaItems(playlist), playlist.index, 0);
+  }
+
+  // The playlist in the player was changed: tracks that stay are left alone
+  private void syncPlaylist() {
+    final Playlist playlist = (playingId == null) ? null : Playlists.getInstance(this).get(playingId);
+    if (playlist != null) {
+      final List<Long> current = new ArrayList<>();
+      for (int i = 0; i < player.getMediaItemCount(); i++) {
+        current.add(getUid(player.getMediaItemAt(i)));
+      }
+      final List<Long> target = new ArrayList<>();
+      for (final Playlist.Item item : playlist.items) {
+        target.add(item.uid);
+      }
+      final boolean isEnded = (player.getPlaybackState() == Player.STATE_ENDED);
+      ListSync.sync(current, target, new ListSync.Changes() {
+        @Override
+        public void remove(int index) {
+          player.removeMediaItem(index);
+        }
+
+        @Override
+        public void move(int from, int to) {
+          player.moveMediaItem(from, to);
+        }
+
+        @Override
+        public void add(int index) {
+          player.addMediaItem(index, toMediaItem(playlist.items.get(index)));
+        }
+      });
+      if (isEnded && !current.isEmpty() && (player.getMediaItemCount() > current.size())) {
+        // Played to the end, then added to: goes on with what is new
+        player.pause();
+        player.seekTo(current.size(), 0);
+        player.prepare();
+      }
+    } else if (playingId != null) {
+      // Deleted
+      cancelLoad();
+      setPlayingId(null);
+      player.stop();
+      player.clearMediaItems();
+    }
+    loadCurrentPlaylist();
+  }
+
+  @NonNull
+  private List<MediaItem> toMediaItems(@NonNull Playlist playlist) {
     final List<MediaItem> items = new ArrayList<>();
-    for (final SavedQueue.Item item : saved.items) {
-      final String id = toMediaId(item.release.url, item.track.id);
-      entries.put(id, new Entry(item.release, item.track));
-      streams.put(id, NO_STREAM);
-      items.add(new MediaItem.Builder().setMediaId(id).setUri(NO_STREAM).setMediaMetadata(toMetadata(item.release, item.track)).build());
+    for (final Playlist.Item item : playlist.items) {
+      items.add(toMediaItem(item));
     }
-    isUserQueue = true;
-    player.setMediaItems(items, saved.index, 0);
+    return items;
   }
 
-  private void saveQueueSoon() {
-    handler.removeCallbacks(queueSaver);
-    handler.postDelayed(queueSaver, SAVE_DELAY_MS);
+  @NonNull
+  private MediaItem toMediaItem(@NonNull Playlist.Item item) {
+    final String id = toMediaId(item.release.url, item.track.id);
+    entries.put(id, new Entry(item.release, item.track));
+    if (!streams.containsKey(id)) {
+      streams.put(id, item.track.streamUrl.isEmpty() ? NO_STREAM : item.track.streamUrl);
+    }
+    return new MediaItem.Builder()
+      .setMediaId(id)
+      .setUri(streams.get(id))
+      .setTag(item.uid)
+      .setMediaMetadata(toMetadata(item.release, item.track))
+      .build();
   }
 
-  private void saveQueue() {
-    final SavedQueue saved = new SavedQueue();
-    for (int i = 0; i < player.getMediaItemCount(); i++) {
-      if (i == player.getCurrentMediaItemIndex()) {
-        saved.index = saved.items.size();
-      }
-      final Entry entry = entries.get(player.getMediaItemAt(i).mediaId);
-      if (entry != null) {
-        saved.items.add(new SavedQueue.Item(entry.release, entry.track));
+  // Of the playlist's item, 0 without playlist
+  private static long getUid(@NonNull MediaItem mediaItem) {
+    final Object tag = (mediaItem.localConfiguration == null) ? null : mediaItem.localConfiguration.tag;
+    return (tag instanceof Long) ? (Long) tag : 0;
+  }
+
+  private void setPlayingId(@Nullable String id) {
+    playingId = id;
+    updateExtras();
+  }
+
+  // Before other tracks are set
+  private void clearContent() {
+    contentId++;
+    queue.clear();
+    entries.clear();
+    streams.clear();
+    refreshTimes.clear();
+  }
+
+  // Blocking
+  @NonNull
+  private static List<String> readBand(@NonNull String url) throws IOException, JSONException {
+    final SearchQuery query = new SearchQuery();
+    query.url = url;
+    final List<String> urls = new ArrayList<>();
+    for (final SearchResult result : Bandcamp.search(query, "").results) {
+      if (result.isPlayable) {
+        urls.add(result.url);
       }
     }
-    saved.save(this);
+    return urls;
   }
 
-  // Next track of a restored queue: its stream is read in time
+  // Next track of a playlist: its stream is read in time
   private void resolveNext() {
     final int next = player.getNextMediaItemIndex();
     if ((next == C.INDEX_UNSET) || isLoading || !player.getPlayWhenReady() || (player.getPlaybackState() == Player.STATE_IDLE)) {
@@ -526,13 +628,13 @@ public class PlayerService extends MediaSessionService {
       return;
     }
     final String url = entry.release.url;
-    final int id = playlistId;
+    final int id = contentId;
     resolvingUrl = url;
     executor.execute(() -> {
       final Release release = read(url, false);
       handler.post(() -> {
         resolvingUrl = null;
-        if ((id != playlistId) || (release == null)) {
+        if ((id != contentId) || (release == null)) {
           return;
         }
         refreshTimes.put(url, System.currentTimeMillis());
@@ -541,9 +643,7 @@ public class PlayerService extends MediaSessionService {
           final MediaItem item = player.getMediaItemAt(i);
           if ((i != player.getCurrentMediaItemIndex()) && item.mediaId.startsWith(toMediaId(url, ""))) {
             final MediaItem withStream = withStream(item);
-            if (withStream == null) {
-              player.removeMediaItem(i);
-            } else if (!withStream.equals(item)) {
+            if (!withStream.equals(item)) {
               player.replaceMediaItem(i, withStream);
             }
           }
@@ -553,14 +653,14 @@ public class PlayerService extends MediaSessionService {
   }
 
   private void setStreams(@NonNull Release release) {
-    streams.keySet().removeIf(mediaId -> mediaId.startsWith(toMediaId(release.url, "")));
+    streams.replaceAll((mediaId, stream) -> mediaId.startsWith(toMediaId(release.url, "")) ? NOT_STREAMED : stream);
     toMediaItems(release);
   }
 
-  // Track of the playlist, the nearest one if it is there twice; false if it isn't there
+  // Track of the release in the player; false if it isn't there
   private boolean seekToTrack(@NonNull String mediaId) {
-    // An alarm gives way to normal playback, at the media volume
-    if (isAlarm || isLoading) {
+    // An alarm gives way to normal playback, at the media volume. A playlist has its own order.
+    if (isAlarm || isLoading || (playingId != null)) {
       return false;
     }
     final int count = player.getMediaItemCount();
@@ -574,52 +674,6 @@ public class PlayerService extends MediaSessionService {
       }
     }
     return false;
-  }
-
-  // Read now, so that its tracks can be seen, moved and deleted
-  @NonNull
-  private ListenableFuture<SessionResult> addToQueue(@NonNull String url) {
-    final int id = playlistId;
-    final SettableFuture<SessionResult> result = SettableFuture.create();
-    // After the release being read to be played, if any
-    executor.execute(() -> {
-      final Release release = read(url, false);
-      handler.post(() -> {
-        if (id != playlistId) {
-          result.set(new SessionResult(SessionResult.RESULT_INFO_SKIPPED));
-        } else if (release == null) {
-          result.set(new SessionResult(SessionError.ERROR_IO));
-        } else {
-          append(release);
-          result.set(new SessionResult(SessionResult.RESULT_SUCCESS));
-        }
-      });
-    });
-    return result;
-  }
-
-  private void append(@NonNull Release release) {
-    final int index = player.getMediaItemCount();
-    final boolean isStuck = (index == 0) || (player.getPlaybackState() == Player.STATE_ENDED) ||
-      ((player.getPlayerError() != null) && !isLoading);
-    if (index == 0) {
-      isAlarm = false;
-      isUserQueue = true;
-      audioManager.abandonAudioFocusRequest(focusRequest);
-      phonePlayer.setAudioAttributes(MEDIA, true);
-      choosePlayer();
-      startFade();
-    }
-    if (isStuck) {
-      // Ready to be played
-      player.pause();
-    }
-    refreshTimes.put(release.url, System.currentTimeMillis());
-    player.addMediaItems(toMediaItems(release));
-    if (isStuck) {
-      player.seekTo(index, 0);
-      player.prepare();
-    }
   }
 
   // Corrected in the library: also in the playlist, and for the scrobble to come
@@ -660,7 +714,7 @@ public class PlayerService extends MediaSessionService {
     final SettableFuture<SessionResult> result = SettableFuture.create();
     isLoading = true;
     isAppending = false;
-    playlistId++;
+    recoveringUrl = null;
     isAlarm = isForAlarm;
     executor.execute(() -> {
       final Deque<String> urls = new ArrayDeque<>();
@@ -684,12 +738,16 @@ public class PlayerService extends MediaSessionService {
         final int index = (first == null) ? -1 : indexOf(first, trackId);
         if (index < 0) {
           result.set(new SessionResult((first == null) ? SessionError.ERROR_IO : SessionError.ERROR_NOT_SUPPORTED));
-          appendIfNeeded();
           return;
         }
-        queue.clear();
+        clearContent();
         queue.addAll(urls);
-        start(first, index);
+        refreshTimes.put(first.url, System.currentTimeMillis());
+        if (isAlarm) {
+          new AlarmSettings(this).setLastUrl(first.url);
+        }
+        setPlayingId(null);
+        start(toMediaItems(first), index);
         result.set(new SessionResult(SessionResult.RESULT_SUCCESS));
       });
     });
@@ -707,20 +765,20 @@ public class PlayerService extends MediaSessionService {
     return -1;
   }
 
-  private void start(@NonNull Release release, int index) {
-    entries.clear();
-    streams.clear();
-    refreshTimes.clear();
-    isQueueAlarm = false;
-    isUserQueue = !isAlarm;
-    phonePlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
-    refreshTimes.put(release.url, System.currentTimeMillis());
+  // A playlist goes on until the alarm is dismissed
+  private void setRepeat() {
+    phonePlayer.setRepeatMode(isPlaylistAlarm ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF);
+    phonePlayer.setShuffleModeEnabled(isPlaylistAlarm && new AlarmSettings(this).isShuffle());
+  }
+
+  private void start(@NonNull List<MediaItem> items, int index) {
+    isPlaylistAlarm = isAlarm && (playingId != null);
+    setRepeat();
     isPausedByFocus = false;
     // Set while stopped: focus is not handled the same way
     player.stop();
     if (isAlarm) {
       setSleep(0);
-      new AlarmSettings(this).setLastUrl(release.url);
       phonePlayer.setAudioAttributes(ALARM, false);
       audioManager.requestAudioFocus(focusRequest);
     } else {
@@ -729,7 +787,7 @@ public class PlayerService extends MediaSessionService {
     }
     choosePlayer();
     startFade();
-    player.setMediaItems(toMediaItems(release), index, 0);
+    player.setMediaItems(items, index, 0);
     player.prepare();
     player.play();
   }
@@ -805,10 +863,20 @@ public class PlayerService extends MediaSessionService {
 
   private void setSleep(int minutes) {
     handler.removeCallbacks(sleepRunnable);
-    final Bundle extras = new Bundle();
     if (minutes > 0) {
       handler.postDelayed(sleepRunnable, minutes * 60_000L);
-      extras.putLong(EXTRA_SLEEP_TIME, System.currentTimeMillis() + minutes * 60_000L);
+    }
+    sleepTime = (minutes > 0) ? (System.currentTimeMillis() + minutes * 60_000L) : 0;
+    updateExtras();
+  }
+
+  private void updateExtras() {
+    final Bundle extras = new Bundle();
+    if (sleepTime > 0) {
+      extras.putLong(EXTRA_SLEEP_TIME, sleepTime);
+    }
+    if (playingId != null) {
+      extras.putString(EXTRA_PLAYLIST, playingId);
     }
     session.setSessionExtras(extras);
   }
@@ -823,24 +891,27 @@ public class PlayerService extends MediaSessionService {
 
   private void stop() {
     cancelLoad();
-    playlistId++;
+    contentId++;
     queue.clear();
     handler.removeCallbacks(fadeStep);
     player.stop();
     audioManager.abandonAudioFocusRequest(focusRequest);
-    if (!isUserQueue) {
+    if (playingId == null) {
+      isAlarm = false;
       player.clearMediaItems();
+      loadCurrentPlaylist();
       return;
     }
     // Stays, back to the media volume
     player.pause();
-    if (isQueueAlarm && (player.getMediaItemCount() > 0)) {
+    if (isPlaylistAlarm && (player.getMediaItemCount() > 0)) {
       // Another track tomorrow
       player.seekTo((player.getCurrentMediaItemIndex() + 1) % player.getMediaItemCount(), 0);
     }
     isAlarm = false;
-    isQueueAlarm = false;
+    isPlaylistAlarm = false;
     phonePlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
+    phonePlayer.setShuffleModeEnabled(false);
     phonePlayer.setAudioAttributes(MEDIA, true);
     startFade();
   }
@@ -895,6 +966,10 @@ public class PlayerService extends MediaSessionService {
     if (entry == null) {
       return;
     }
+    if (NOT_STREAMED.equals(streams.get(item.mediaId))) {
+      skipTrack();
+      return;
+    }
     final String url = entry.release.url;
     // Play tapped again in the meantime
     if (isLoading && url.equals(recoveringUrl)) {
@@ -913,7 +988,7 @@ public class PlayerService extends MediaSessionService {
     }
     refreshTimes.put(url, System.currentTimeMillis());
     recoveringUrl = url;
-    final boolean isForAlarm = isAlarm && !isQueueAlarm;
+    final boolean isForAlarm = isAlarm && !isPlaylistAlarm;
     final int id = ++loadId;
     isAppending = false;
     isLoading = true;
@@ -942,25 +1017,13 @@ public class PlayerService extends MediaSessionService {
         }
         // Same tracks in the same order, as the user left them, with new streams
         setStreams(release);
-        final List<MediaItem> playlist = new ArrayList<>();
-        final int currentIndex = player.getCurrentMediaItemIndex();
-        int index = 0;
+        final List<MediaItem> items = new ArrayList<>();
         for (int i = 0; i < player.getMediaItemCount(); i++) {
-          if (i == currentIndex) {
-            index = playlist.size();
-          }
-          final MediaItem withStream = withStream(player.getMediaItemAt(i));
-          if (withStream != null) {
-            playlist.add(withStream);
-          }
+          items.add(withStream(player.getMediaItemAt(i)));
         }
-        if (index == playlist.size()) {
-          skipRelease(url);
-          return;
-        }
-        // Same track for the scrobbler, if it is still there
-        isRefreshing = playlist.get(index).mediaId.equals(item.mediaId);
-        player.setMediaItems(playlist, index, isRefreshing ? position : 0);
+        // Same track for the scrobbler
+        isRefreshing = true;
+        player.setMediaItems(items, player.getCurrentMediaItemIndex(), position);
         player.prepare();
         // The player's events come after this call
         handler.post(() -> isRefreshing = false);
@@ -968,11 +1031,20 @@ public class PlayerService extends MediaSessionService {
     });
   }
 
-  // Null if it can't be played (any more)
-  @Nullable
+  @NonNull
   private MediaItem withStream(@NonNull MediaItem item) {
     final String stream = streams.get(item.mediaId);
-    return (stream == null) ? null : item.buildUpon().setUri(stream).build();
+    return (stream == null) ? item : item.buildUpon().setUri(stream).build();
+  }
+
+  private void skipTrack() {
+    for (int i = player.getCurrentMediaItemIndex() + 1; i < player.getMediaItemCount(); i++) {
+      if (!NOT_STREAMED.equals(streams.get(player.getMediaItemAt(i).mediaId))) {
+        player.seekTo(i, 0);
+        player.prepare();
+        return;
+      }
+    }
   }
 
   private void skipRelease(@NonNull String url) {

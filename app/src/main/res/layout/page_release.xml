@@ -140,7 +140,7 @@
                 android:textColor="@color/accent_text"
                 android:textSize="14sp" />
 
-            <!-- Play, queue, then save or alarm -->
+            <!-- Play, add to the playlist, save -->
             <LinearLayout
                 android:id="@+id/release_buttons_layout"
                 android:layout_width="match_parent"
@@ -177,11 +177,11 @@
                 </LinearLayout>
 
                 <ImageButton
-                    android:id="@+id/release_queue_button"
+                    android:id="@+id/release_add_button"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/queue_release"
+                    android:contentDescription="@string/add_to_playlist"
                     android:src="@drawable/ic_add_24dp"
                     app:tint="@color/text" />
 

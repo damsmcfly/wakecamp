@@ -8,6 +8,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import com.damsmcfly.wakescrobble.model.Playlist;
 import com.damsmcfly.wakescrobble.model.SearchQuery;
 import com.damsmcfly.wakescrobble.model.SearchResult;
 
@@ -20,10 +21,11 @@ import java.util.List;
 
 // What the alarm plays and when, as set on the alarm page
 public final class AlarmSettings {
-  // Music: releases chosen in the library, a random one from a search, or the player's queue
-  public static final int SOURCE_RELEASES = 0;
+  // Music: a random release from a search, or a playlist
   public static final int SOURCE_SEARCH = 1;
-  public static final int SOURCE_QUEUE = 2;
+  public static final int SOURCE_PLAYLIST = 2;
+  // Up to 0.7: releases chosen in the library
+  private static final int SOURCE_RELEASES = 0;
   // One bit per day, bit index is Calendar.DAY_OF_WEEK - 1. No day: rings once.
   private static final int WEEKDAYS = 0x3E;
   private static final String LOG_TAG = AlarmSettings.class.getSimpleName();
@@ -34,12 +36,13 @@ public final class AlarmSettings {
   private static final String KEY_SNOOZE = "snooze_minutes";
   private static final String KEY_FADE = "fade_seconds";
   private static final String KEY_SOURCE = "source";
+  private static final String KEY_PLAYLIST = "playlist";
   private static final String KEY_SHUFFLE = "shuffle";
   private static final String KEY_QUERY = "query";
   private static final String KEY_RESERVE = "reserve";
   private static final String KEY_LAST_URL = "last_url";
   static final String[] SAVED_KEYS = {
-    KEY_HOUR, KEY_MINUTE, KEY_DAYS, KEY_SNOOZE, KEY_FADE, KEY_SOURCE, KEY_SHUFFLE, KEY_QUERY, KEY_RESERVE};
+    KEY_HOUR, KEY_MINUTE, KEY_DAYS, KEY_SNOOZE, KEY_FADE, KEY_SOURCE, KEY_PLAYLIST, KEY_SHUFFLE, KEY_QUERY, KEY_RESERVE};
   private final SharedPreferences preferences;
 
   public AlarmSettings(@NonNull Context context) {
@@ -119,14 +122,34 @@ public final class AlarmSettings {
   }
 
   public int getSource() {
-    return preferences.getInt(KEY_SOURCE, SOURCE_RELEASES);
+    return (preferences.getInt(KEY_SOURCE, SOURCE_PLAYLIST) == SOURCE_SEARCH) ? SOURCE_SEARCH : SOURCE_PLAYLIST;
   }
 
   public void setSource(int source) {
     preferences.edit().putInt(KEY_SOURCE, source).apply();
   }
 
-  // Checked releases: at random, or each in turn
+  // The current one if it was deleted, or never chosen
+  @NonNull
+  public Playlist getPlaylist(@NonNull Playlists playlists) {
+    final Playlist playlist = playlists.get(preferences.getString(KEY_PLAYLIST, ""));
+    return (playlist == null) ? playlists.getCurrent() : playlist;
+  }
+
+  // Also becomes the source
+  public void setPlaylist(@NonNull String id) {
+    preferences.edit().putString(KEY_PLAYLIST, id).putInt(KEY_SOURCE, SOURCE_PLAYLIST).apply();
+  }
+
+  // Settings from before there were playlists
+  void migrate(@NonNull String releasesId, @NonNull String queueId) {
+    if (!preferences.contains(KEY_PLAYLIST)) {
+      final boolean isQueue = (preferences.getInt(KEY_SOURCE, SOURCE_RELEASES) == SOURCE_PLAYLIST);
+      preferences.edit().putString(KEY_PLAYLIST, isQueue ? queueId : releasesId).apply();
+    }
+  }
+
+  // Tracks of the playlist: at random, or in order
   public boolean isShuffle() {
     return preferences.getBoolean(KEY_SHUFFLE, false);
   }

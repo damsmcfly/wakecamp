@@ -66,17 +66,6 @@ public final class Library {
     return new ArrayList<>(releases);
   }
 
-  @NonNull
-  public synchronized List<Release> getAlarms() {
-    final List<Release> alarms = new ArrayList<>();
-    for (final Release release : releases) {
-      if (release.isAlarm) {
-        alarms.add(release);
-      }
-    }
-    return alarms;
-  }
-
   @Nullable
   public synchronized Release get(@NonNull String url) {
     final int index = indexOf(url);
@@ -93,7 +82,7 @@ public final class Library {
     }
     int autoCount = 0;
     for (int i = 0; i < releases.size(); i++) {
-      if (releases.get(i).isAuto && !releases.get(i).isAlarm && (++autoCount > MAX_AUTO)) {
+      if (releases.get(i).isAuto && (++autoCount > MAX_AUTO)) {
         releases.remove(i--);
       }
     }
@@ -111,17 +100,6 @@ public final class Library {
     }
     changed();
     return count;
-  }
-
-  public synchronized void setAlarm(@NonNull String url, boolean isAlarm) {
-    final Release release = get(url);
-    if ((release != null) && (release.isAlarm != isAlarm)) {
-      final Release copy = release.copy();
-      copy.isAlarm = isAlarm;
-      // Chosen by the user from now on
-      copy.isAuto &= !isAlarm;
-      put(copy);
-    }
   }
 
   // Returns its position, for undo; -1 if it wasn't here

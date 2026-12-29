@@ -15,7 +15,7 @@ import com.damsmcfly.wakescrobble.service.Library;
 import java.util.ArrayList;
 import java.util.List;
 
-// Saved releases; the alarm button chooses those to wake up to, a right swipe deletes
+// Saved releases; a right swipe deletes
 class LibraryPage extends Page {
   private final ReleaseAdapter adapter;
 
@@ -48,7 +48,7 @@ class LibraryPage extends Page {
         release.isAuto ? activity.getString(R.string.found_by_alarm, tracks) : tracks,
         release.artworkUrl,
         true,
-        release.isAlarm ? ReleaseAdapter.Action.ALARM_ON : ReleaseAdapter.Action.ALARM_OFF));
+        ReleaseAdapter.Action.NONE));
     }
     adapter.setRows(rows);
     view.findViewById(R.id.library_empty_text_view).setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);

@@ -106,6 +106,107 @@ public class ModelTest {
   }
 
   @Test
+  public void playlists() throws Exception {
+    final Release release = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
+      track(1, 1, null, "Rain", 100, true), track(2, 2, null, "Sun", 100, true), track(3, 3, null, "Snow", 100, true)));
+    final Playlist playlist = new Playlist("a", "Morning");
+    for (final Track track : release.tracks) {
+      playlist.items.add(new Playlist.Item(release, track));
+    }
+    playlist.index = 1;
+    // Goes on with the same track whatever is moved
+    playlist.move(0, 2);
+    assertEquals(0, playlist.index);
+    playlist.move(0, 1);
+    assertEquals("Sun", playlist.items.get(playlist.index).track.title);
+    final Playlist.Item first = playlist.items.get(0);
+    playlist.remove(0);
+    assertEquals("Sun", playlist.items.get(playlist.index).track.title);
+    playlist.add(0, first);
+    assertEquals("Sun", playlist.items.get(playlist.index).track.title);
+    // Same track twice
+    playlist.add(9, new Playlist.Item(release, release.tracks.get(0)));
+    final java.util.List<Playlist> read = Playlist.fromJson(Playlist.toJson(java.util.Arrays.asList(playlist, new Playlist("b", "Empty"))));
+    assertEquals(2, read.size());
+    assertEquals("Morning", read.get(0).name);
+    assertEquals(4, read.get(0).items.size());
+    assertEquals("Sun", read.get(0).items.get(read.get(0).index).track.title);
+    assertEquals("Rain", read.get(0).items.get(3).track.title);
+    assertEquals(0, read.get(1).items.size());
+    // Corrected tags, same place
+    final Release corrected = release.copy();
+    corrected.tracks.get(0).title = "Rain (Live)";
+    final Playlist.Item item = read.get(0).items.get(3);
+    assertEquals("Rain (Live)", item.with(corrected).track.title);
+    assertEquals(item.uid, item.with(corrected).uid);
+    // Removed: last one, then all
+    read.get(0).index = 3;
+    read.get(0).remove(3);
+    assertEquals(2, read.get(0).index);
+    while (!read.get(0).items.isEmpty()) {
+      read.get(0).remove(0);
+    }
+    assertEquals(0, read.get(0).index);
+  }
+
+  @Test
+  public void listSync() {
+    final java.util.Random random = new java.util.Random(7);
+    for (int run = 0; run < 3000; run++) {
+      final java.util.List<Long> current = new java.util.ArrayList<>();
+      final java.util.List<Long> target = new java.util.ArrayList<>();
+      for (long id = 0; id < 9; id++) {
+        if (random.nextInt(4) > 0) {
+          current.add(id);
+        }
+        if (random.nextInt(4) > 0) {
+          target.add(id);
+        }
+      }
+      java.util.Collections.shuffle(current, random);
+      java.util.Collections.shuffle(target, random);
+      final java.util.List<Long> before = new java.util.ArrayList<>(current);
+      final int[] moves = {0};
+      sync(current, target, moves, before);
+      assertEquals(target, current);
+    }
+    // One track dragged: one move, up or down
+    for (int from = 0; from < 6; from++) {
+      for (int to = 0; to < 6; to++) {
+        final java.util.List<Long> current = new java.util.ArrayList<>(java.util.Arrays.asList(0L, 1L, 2L, 3L, 4L, 5L));
+        final java.util.List<Long> target = new java.util.ArrayList<>(current);
+        target.add(to, target.remove(from));
+        final int[] moves = {0};
+        sync(current, target, moves, new java.util.ArrayList<>(current));
+        assertEquals(target, current);
+        assertEquals((from == to) ? 0 : 1, moves[0]);
+      }
+    }
+  }
+
+  private static void sync(java.util.List<Long> current, java.util.List<Long> target, int[] moves, java.util.List<Long> before) {
+    ListSync.sync(before, target, new ListSync.Changes() {
+      @Override
+      public void remove(int index) {
+        // Only what is not wanted: the current track is never interrupted otherwise
+        assertFalse(target.contains(current.remove(index)));
+      }
+
+      @Override
+      public void move(int from, int to) {
+        moves[0]++;
+        current.add(to, current.remove(from));
+      }
+
+      @Override
+      public void add(int index) {
+        assertFalse(before.contains(target.get(index)));
+        current.add(index, target.get(index));
+      }
+    });
+  }
+
+  @Test
   public void correctedNames() throws Exception {
     Release release = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
       track(1, 1, null, "Rain", 100, true), track(2, 2, "Guest", "Sun", 100, true)));

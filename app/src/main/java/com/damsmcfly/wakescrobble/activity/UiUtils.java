@@ -10,11 +10,17 @@ import android.content.res.TypedArray;
 import android.net.Uri;
 import android.util.Log;
 import android.view.View;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.damsmcfly.wakescrobble.R;
+
+import java.util.function.BooleanSupplier;
 
 final class UiUtils {
   private static final String LOG_TAG = UiUtils.class.getSimpleName();
@@ -51,5 +57,22 @@ final class UiUtils {
     } catch (ActivityNotFoundException exception) {
       Log.e(LOG_TAG, "No browser", exception);
     }
+  }
+
+  // Closed once saved; stays open if something is missing
+  static void showForm(@NonNull Activity activity, int title, @NonNull View form, @NonNull EditText firstEditText, @NonNull BooleanSupplier onSave) {
+    final AlertDialog dialog = new AlertDialog.Builder(activity)
+      .setTitle(title)
+      .setView(form)
+      .setPositiveButton(R.string.save, null)
+      .setNegativeButton(android.R.string.cancel, null)
+      .create();
+    dialog.show();
+    firstEditText.setSelection(firstEditText.length());
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+      if (onSave.getAsBoolean()) {
+        dialog.dismiss();
+      }
+    });
   }
 }

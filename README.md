@@ -6,9 +6,8 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 
 - **Search**: the page of an artist or label, by name (`smuv`) or link; the link of a release; or a combination of genres, by sales, date or at random
 - **Pages and library**: save artists, labels and releases; swipe right to delete
-- **Playlist**: a release opens as a playlist; tap a track to play it, queue whole releases from the library; in the queue, drag tracks to reorder them and swipe right to delete
-- **Your choice**: choose one or more releases of the library; each alarm plays the next one, or shuffles them
-- **My queue**: or wake up to the player's queue, which is kept when the app is closed
+- **Playlists**: add releases, or the latest ones of an artist, with +; drag tracks to reorder them, swipe right to delete
+- **Wake up to a playlist**: in turn or shuffled, each alarm goes on from the last track
 - **Random**: or let each alarm pick a new release from a search
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled
 - **Scrobbling**: Last.fm and ListenBrainz (official or compatible server), by Last.fm's rules (half the track, or 4 minutes); without connection, scrobbles wait and are sent later
@@ -27,7 +26,7 @@ For signed releases, add the same four secrets as in radioscrobble: `RELEASE_KEY
 
 ## About Bandcamp
 
-wakescrobble is not made by or linked to Bandcamp, which has no public API for this. It reads the same addresses as bandcamp.com, one request per action or alarm, and streams what Bandcamp streams for free. It does not download music. If Bandcamp changes its site, `model/BandcampParser.java` and `service/Bandcamp.java` are the files to fix.
+wakescrobble is not made by or linked to Bandcamp, which has no public API for this. It reads the same addresses as bandcamp.com, one request per action or alarm (adding an artist to a playlist reads its 20 latest releases at most), and streams what Bandcamp streams for free. It does not download music. If Bandcamp changes its site, `model/BandcampParser.java` and `service/Bandcamp.java` are the files to fix.
 
 Bandcamp's [acceptable use policy](https://get.bandcamp.help/articles/15263124-bandcamp-s-acceptable-use-and-moderation-policy) forbids automated extraction of its content. Read it before you distribute this app.
 

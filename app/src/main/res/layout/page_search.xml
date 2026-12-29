@@ -103,6 +103,14 @@
             android:textColor="@color/text" />
     </LinearLayout>
 
+    <!-- Artist or label found: stays above the list -->
+    <include
+        android:id="@+id/search_band_layout"
+        layout="@layout/row_band_result"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/search_recycler_view"
         android:layout_width="match_parent"

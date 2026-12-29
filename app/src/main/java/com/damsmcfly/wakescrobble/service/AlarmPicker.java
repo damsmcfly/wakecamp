@@ -7,7 +7,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import com.damsmcfly.wakescrobble.model.Release;
 import com.damsmcfly.wakescrobble.model.SearchQuery;
 import com.damsmcfly.wakescrobble.model.SearchResult;
 
@@ -17,7 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-// Releases for this alarm, the one to play first at the top; the others are next, or replace it if it fails
+// Random releases for this alarm, the one to play first at the top; the others are next, or replace it if it fails
 final class AlarmPicker {
   private static final int MAX_RANDOM = 5;
   private static final String LOG_TAG = AlarmPicker.class.getSimpleName();
@@ -33,25 +32,7 @@ final class AlarmPicker {
     if (isSameRelease && !settings.getLastUrl().isEmpty()) {
       urls.add(settings.getLastUrl());
     }
-    final List<String> checked = new ArrayList<>();
-    for (final Release release : Library.getInstance(context).getAlarms()) {
-      checked.add(release.url);
-    }
-    if (settings.getSource() == AlarmSettings.SOURCE_SEARCH) {
-      urls.addAll(search(settings));
-      // Nothing found, or no answer
-      Collections.shuffle(checked);
-    } else if (settings.isShuffle()) {
-      Collections.shuffle(checked);
-      // Not the same two mornings in a row
-      if ((checked.size() > 1) && checked.get(0).equals(settings.getLastUrl())) {
-        Collections.rotate(checked, -1);
-      }
-    } else {
-      // The one after yesterday's (from the top if it is gone)
-      Collections.rotate(checked, -(checked.indexOf(settings.getLastUrl()) + 1));
-    }
-    urls.addAll(checked);
+    urls.addAll(search(settings));
     return new ArrayList<>(urls);
   }
 
