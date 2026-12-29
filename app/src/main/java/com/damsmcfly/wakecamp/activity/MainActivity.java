@@ -229,6 +229,11 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       controller.prepare();
       controller.play();
     });
+    findViewById(R.id.player_previous).setOnClickListener(v -> {
+      if (controller != null) {
+        controller.seekToPreviousMediaItem();
+      }
+    });
     findViewById(R.id.player_next).setOnClickListener(v -> {
       if (controller != null) {
         controller.seekToNextMediaItem();
@@ -715,5 +720,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
       (controller.getPlaybackState() != Player.STATE_IDLE);
     playButton.setImageResource(isPlaying ? R.drawable.ic_pause_white_24dp : R.drawable.ic_play_arrow_white_24dp);
     playButton.setContentDescription(getString(isPlaying ? R.string.pause : R.string.play));
+    // Only when there is a track to go to. A repeated playlist always has both.
+    final boolean hasSeveral = (controller.getMediaItemCount() > 1);
+    findViewById(R.id.player_previous).setVisibility((hasSeveral && controller.hasPreviousMediaItem()) ? View.VISIBLE : View.GONE);
+    // On the last track, its place stays empty: the play button must not come under the finger
+    findViewById(R.id.player_next).setVisibility(!hasSeveral ? View.GONE : controller.hasNextMediaItem() ? View.VISIBLE : View.INVISIBLE);
   }
 }

@@ -10,8 +10,8 @@ android {
         applicationId = 'com.damsmcfly.wakecamp'
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
-        versionName = '0.10.2'
+        versionCode = 25
+        versionName = '0.10.3'
     }
 
     // Release key: given by the build machine (GitHub secrets), never stored in the repository

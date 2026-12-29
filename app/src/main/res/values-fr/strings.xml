@@ -7,6 +7,7 @@
     <string name="settings">Paramètres</string>
     <string name="play">Lecture</string>
     <string name="pause">Pause</string>
+    <string name="previous">Titre précédent</string>
     <string name="next">Titre suivant</string>
     <string name="more">Plus</string>
     <string name="off">Non</string>

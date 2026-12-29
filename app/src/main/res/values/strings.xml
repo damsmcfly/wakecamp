@@ -8,6 +8,7 @@
     <string name="settings">Settings</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="previous">Previous track</string>
     <string name="next">Next track</string>
     <string name="more">More</string>
     <string name="off">Off</string>
