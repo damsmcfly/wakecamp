@@ -20,6 +20,7 @@ public final class Playlist {
   public final List<Item> items = new ArrayList<>();
   // Track to go on with
   public int index = 0;
+  public boolean isShuffle = false;
 
   public Playlist(String id, String name) {
     this.id = id;
@@ -31,6 +32,7 @@ public final class Playlist {
     final Playlist copy = new Playlist(id, name);
     copy.items.addAll(items);
     copy.index = index;
+    copy.isShuffle = isShuffle;
     return copy;
   }
 
@@ -82,6 +84,7 @@ public final class Playlist {
         .put("id", playlist.id)
         .put("name", playlist.name)
         .put("index", playlist.index)
+        .put("shuffle", playlist.isShuffle)
         .put("items", jsonItems));
     }
     final JSONArray jsonReleases = new JSONArray();
@@ -103,6 +106,7 @@ public final class Playlist {
     for (int i = 0; i < jsonPlaylists.length(); i++) {
       final JSONObject jsonPlaylist = jsonPlaylists.getJSONObject(i);
       final Playlist playlist = new Playlist(jsonPlaylist.getString("id"), jsonPlaylist.getString("name"));
+      playlist.isShuffle = jsonPlaylist.optBoolean("shuffle");
       final int savedIndex = jsonPlaylist.optInt("index");
       final JSONArray jsonItems = jsonPlaylist.getJSONArray("items");
       for (int j = 0; j < jsonItems.length(); j++) {

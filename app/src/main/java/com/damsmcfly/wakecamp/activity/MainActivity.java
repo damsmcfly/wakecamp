@@ -224,7 +224,8 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         return;
       }
       if (controller.getPlaybackState() == Player.STATE_ENDED) {
-        controller.seekTo(0, 0);
+        // Played to the end: from the start, in the order it is played
+        controller.seekTo(Math.max(0, controller.getCurrentTimeline().getFirstWindowIndex(controller.getShuffleModeEnabled())), 0);
       }
       controller.prepare();
       controller.play();
@@ -348,10 +349,35 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     return playingCard;
   }
 
+  // As it is played now, or its setting
+  boolean isShuffled(@NonNull String playlistId) {
+    if (playlistId.equals(getPlayingPlaylist())) {
+      return controller.getShuffleModeEnabled();
+    }
+    final Playlist playlist = Playlists.getInstance(this).get(playlistId);
+    return (playlist != null) && playlist.isShuffle;
+  }
+
+  void setShuffle(@NonNull String playlistId, boolean isShuffle) {
+    if (playlistId.equals(getPlayingPlaylist())) {
+      final Bundle args = new Bundle();
+      args.putBoolean(PlayerService.EXTRA_SHUFFLE, isShuffle);
+      controller.sendCustomCommand(new SessionCommand(PlayerService.COMMAND_SHUFFLE, Bundle.EMPTY), args);
+    } else {
+      Playlists.getInstance(this).setShuffle(playlistId, isShuffle);
+    }
+  }
+
+  // In the player, null if it plays something else
+  @Nullable
+  String getPlayingPlaylist() {
+    return ((controller == null) || (controller.getMediaItemCount() == 0)) ? null :
+      controller.getSessionExtras().getString(PlayerService.EXTRA_PLAYLIST);
+  }
+
   // Current track of the player in this playlist, -1 if it plays something else
   int getPlayingIndex(@NonNull String playlistId) {
-    return ((controller != null) && (controller.getMediaItemCount() > 0) &&
-      playlistId.equals(controller.getSessionExtras().getString(PlayerService.EXTRA_PLAYLIST))) ? controller.getCurrentMediaItemIndex() : -1;
+    return playlistId.equals(getPlayingPlaylist()) ? controller.getCurrentMediaItemIndex() : -1;
   }
 
   void hideKeyboard(@NonNull View view) {

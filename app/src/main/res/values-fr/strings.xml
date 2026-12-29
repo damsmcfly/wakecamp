@@ -215,6 +215,8 @@
     <string name="alarm_set_channel">Alarme activée</string>
     <string name="alarm_set_channel_description">Quand l\'alarme sonne et ce qu\'elle joue, tant qu\'elle est activée</string>
     <string name="random_from">Au hasard : %1$s</string>
+    <string name="shuffle_on">Aléatoire activé</string>
+    <string name="shuffle_off">Aléatoire désactivé</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

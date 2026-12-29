@@ -2,6 +2,7 @@
 
 package com.damsmcfly.wakecamp.activity;
 
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -42,6 +43,7 @@ class PlayingCard {
   private final ImageView backgroundImageView;
   private final ImageView coverImageView;
   private final TextView statsTextView;
+  private final TextView shuffleTextView;
   private final View positionLayout;
   private final SeekBar seekBar;
   private final TextView positionTextView;
@@ -66,6 +68,13 @@ class PlayingCard {
     backgroundImageView = cardView.findViewById(R.id.playing_background);
     coverImageView = cardView.findViewById(R.id.playing_cover);
     statsTextView = cardView.findViewById(R.id.playing_stats);
+    shuffleTextView = cardView.findViewById(R.id.playing_shuffle);
+    shuffleTextView.setOnClickListener(v -> {
+      final String playlistId = activity.getPlayingPlaylist();
+      if (playlistId != null) {
+        activity.setShuffle(playlistId, !activity.isShuffled(playlistId));
+      }
+    });
     positionLayout = cardView.findViewById(R.id.playing_position_layout);
     seekBar = cardView.findViewById(R.id.playing_seek_bar);
     positionTextView = cardView.findViewById(R.id.playing_position);
@@ -129,6 +138,7 @@ class PlayingCard {
     final boolean isSame = (listen == null) ? (playing == null) :
       ((playing != null) && listen.url.equals(playing.url) && listen.hasSameTags(playing));
     showPosition();
+    showShuffle();
     if (isSame) {
       return;
     }
@@ -139,6 +149,19 @@ class PlayingCard {
       } else {
         show(playing);
       }
+    }
+  }
+
+  private void showShuffle() {
+    final String playlistId = (past == null) ? activity.getPlayingPlaylist() : null;
+    shuffleTextView.setVisibility((playlistId == null) ? View.GONE : View.VISIBLE);
+    if (playlistId != null) {
+      final boolean isShuffled = activity.isShuffled(playlistId);
+      final int color = activity.getColor(isShuffled ? R.color.accent : R.color.white);
+      shuffleTextView.setText(isShuffled ? R.string.shuffle_on : R.string.shuffle_off);
+      shuffleTextView.setTextColor(color);
+      shuffleTextView.setCompoundDrawableTintList(ColorStateList.valueOf(color));
+      shuffleTextView.setAlpha(isShuffled ? 1f : 0.8f);
     }
   }
 
@@ -203,6 +226,7 @@ class PlayingCard {
     }
     activity.updateBack();
     showPosition();
+    showShuffle();
     setLine(R.id.playing_title, listen.title);
     setLine(R.id.playing_artist, listen.artist);
     setLine(R.id.playing_album, listen.album);

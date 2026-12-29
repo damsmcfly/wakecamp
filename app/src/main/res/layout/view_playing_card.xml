@@ -134,6 +134,19 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- Only for a playlist -->
+            <TextView
+                android:id="@+id/playing_shuffle"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackground"
+                android:drawablePadding="8dp"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:textSize="15sp"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_shuffle_24dp" />
+
             <View
                 android:id="@+id/playing_divider"
                 android:layout_width="match_parent"

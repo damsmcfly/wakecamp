@@ -19,7 +19,10 @@ import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.SimpleBasePlayer;
+import androidx.media3.common.Timeline;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.source.ShuffleOrder;
 
 import com.damsmcfly.wakecamp.upnp.Action;
 import com.damsmcfly.wakecamp.upnp.Device;
@@ -96,6 +99,9 @@ final class SpeakerPlayer extends SimpleBasePlayer {
   // The speaker doesn't have the current track (any more)
   private boolean isTrackToSend = true;
   private boolean isRepeating = false;
+  // Null when not shuffled
+  @Nullable
+  private ShuffleOrder shuffleOrder = null;
   // Where to go on once the track plays, e.g. when coming from the phone
   private long resumeMs = 0;
   private int pollFailures;
@@ -144,6 +150,13 @@ final class SpeakerPlayer extends SimpleBasePlayer {
       .setDeviceInfo(DEVICE_INFO)
       .setDeviceVolume(volume)
       .setPlaylist(playlist);
+    // Being changed if the sizes differ
+    if ((shuffleOrder != null) && !playlist.isEmpty() && (shuffleOrder.getLength() == playlist.size())) {
+      final Timeline timeline = new State.Builder().setPlaylist(playlist).build().timeline;
+      builder
+        .setShuffleModeEnabled(true)
+        .setPlaylist(new ShuffledTimeline(timeline, shuffleOrder), Tracks.EMPTY, null);
+    }
     if (!playlist.isEmpty()) {
       final long position = getPosition();
       builder
@@ -353,6 +366,12 @@ final class SpeakerPlayer extends SimpleBasePlayer {
   }
 
   // Other track, played at once if the player is playing
+  // Null to play in the order of the playlist
+  void setShuffleOrder(@Nullable ShuffleOrder shuffleOrder) {
+    this.shuffleOrder = shuffleOrder;
+    invalidateState();
+  }
+
   // From the first track again after the last one
   void setRepeating(boolean isRepeating) {
     this.isRepeating = isRepeating;
@@ -484,8 +503,10 @@ final class SpeakerPlayer extends SimpleBasePlayer {
     if ((mediaItem.localConfiguration != null) && relay.hasFailed(mediaItem.localConfiguration.uri.toString())) {
       fail(trackId, "Stream lost");
     } else if ((durationMs == null) || (getPosition() >= durationMs - END_MARGIN_MS)) {
-      if ((index < playlist.size() - 1) || isRepeating) {
-        moveTo((index + 1) % playlist.size(), 0);
+      // Repeated or shuffled as told by the state
+      final int next = getNextMediaItemIndex();
+      if (next != C.INDEX_UNSET) {
+        moveTo(next, 0);
       } else {
         stopSpeaker();
         state = STATE_ENDED;

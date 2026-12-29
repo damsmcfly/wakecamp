@@ -7,6 +7,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -35,6 +36,7 @@ class PlaylistPage extends Page implements SwipeToDelete.Reorder {
   private final View emptyTextView;
   private final ItemTouchHelper touchHelper;
   private final Spinner spinner;
+  private final ImageButton shuffleButton;
   private String playlistId = "";
   private int currentIndex = NONE;
   // Place of the dragged track before and now
@@ -77,6 +79,8 @@ class PlaylistPage extends Page implements SwipeToDelete.Reorder {
     super(activity, R.layout.page_queue, R.string.title_playlists);
     spinner = activity.findViewById(R.id.playlist_spinner);
     activity.findViewById(R.id.new_playlist_button).setOnClickListener(v -> askName(null));
+    shuffleButton = view.findViewById(R.id.shuffle_button);
+    shuffleButton.setOnClickListener(v -> activity.setShuffle(playlistId, !activity.isShuffled(playlistId)));
     view.findViewById(R.id.rename_playlist_button).setOnClickListener(v -> askName(Playlists.getInstance(activity).getCurrent()));
     view.findViewById(R.id.delete_playlist_button).setOnClickListener(v -> {
       final Playlists playlists = Playlists.getInstance(activity);
@@ -132,6 +136,10 @@ class PlaylistPage extends Page implements SwipeToDelete.Reorder {
     }
     final Playlists playlists = Playlists.getInstance(activity);
     Dropdown.fillPlaylists(spinner, playlists.getAll(), playlist.id, playlists::setCurrent);
+    final boolean isShuffled = activity.isShuffled(playlistId);
+    shuffleButton.setColorFilter(activity.getColor(isShuffled ? R.color.accent_text : R.color.text));
+    shuffleButton.setAlpha(isShuffled ? 1f : 0.7f);
+    shuffleButton.setContentDescription(activity.getString(isShuffled ? R.string.shuffle_on : R.string.shuffle_off));
     final int count = items.size();
     countTextView.setText(activity.getResources().getQuantityString(R.plurals.track_count, count, count));
     emptyTextView.setVisibility((count == 0) ? View.VISIBLE : View.GONE);

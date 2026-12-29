@@ -163,6 +163,7 @@ public class ModelTest {
       playlist.items.add(new Playlist.Item(release, track));
     }
     playlist.index = 1;
+    playlist.isShuffle = true;
     // Goes on with the same track whatever is moved
     playlist.move(0, 2);
     assertEquals(0, playlist.index);
@@ -178,6 +179,8 @@ public class ModelTest {
     final java.util.List<Playlist> read = Playlist.fromJson(Playlist.toJson(java.util.Arrays.asList(playlist, new Playlist("b", "Empty"))));
     assertEquals(2, read.size());
     assertEquals("Morning", read.get(0).name);
+    assertTrue(read.get(0).isShuffle);
+    assertFalse(read.get(1).isShuffle);
     assertEquals(4, read.get(0).items.size());
     assertEquals("Sun", read.get(0).items.get(read.get(0).index).track.title);
     assertEquals("Rain", read.get(0).items.get(3).track.title);
@@ -196,6 +199,59 @@ public class ModelTest {
       read.get(0).remove(0);
     }
     assertEquals(0, read.get(0).index);
+  }
+
+  @Test
+  public void playOrder() {
+    final java.util.Random random = new java.util.Random(3);
+    for (int run = 0; run < 2000; run++) {
+      final java.util.List<Long> playlist = new java.util.ArrayList<>();
+      for (long id = 1; id <= 8; id++) {
+        playlist.add(id);
+      }
+      final PlayOrder order = new PlayOrder(random);
+      final long current = 1 + random.nextInt(8);
+      order.update(playlist, current);
+      java.util.List<Long> played = toPlayed(order, playlist);
+      // All of them once, from the current one
+      assertEquals(new java.util.HashSet<>(playlist), new java.util.HashSet<>(played));
+      assertEquals(8, played.size());
+      assertEquals(current, (long) played.get(0));
+      // The third one plays; the user moves, removes and adds tracks
+      final long now = played.get(2);
+      final java.util.List<Long> before = new java.util.ArrayList<>(played);
+      java.util.Collections.shuffle(playlist, random);
+      final Long removed = before.get(5);
+      playlist.remove(removed);
+      playlist.add(random.nextInt(8), 9L);
+      order.update(playlist, now);
+      played = toPlayed(order, playlist);
+      assertEquals(8, played.size());
+      assertTrue(played.indexOf(9L) > played.indexOf(now));
+      before.remove(removed);
+      final java.util.List<Long> others = new java.util.ArrayList<>(played);
+      others.remove(9L);
+      assertEquals(before, others);
+      // Tapped: next, and nothing else is lost
+      final long chosen = played.get(random.nextInt(8));
+      final java.util.Set<Long> toCome = new java.util.HashSet<>(played.subList(played.indexOf(now) + 1, 8));
+      toCome.remove(chosen);
+      order.jump(now, chosen);
+      played = toPlayed(order, playlist);
+      assertEquals(8, new java.util.HashSet<>(played).size());
+      assertTrue(played.subList(played.indexOf(chosen) + 1, 8).containsAll(toCome));
+    }
+    final PlayOrder empty = new PlayOrder(random);
+    empty.update(new java.util.ArrayList<>(), 0);
+    assertEquals(0, empty.toIndices(new java.util.ArrayList<>()).length);
+  }
+
+  private static java.util.List<Long> toPlayed(PlayOrder order, java.util.List<Long> playlist) {
+    final java.util.List<Long> played = new java.util.ArrayList<>();
+    for (final int index : order.toIndices(playlist)) {
+      played.add(playlist.get(index));
+    }
+    return played;
   }
 
   @Test

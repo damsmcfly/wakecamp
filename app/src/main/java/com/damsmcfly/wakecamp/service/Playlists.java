@@ -114,6 +114,14 @@ public final class Playlists {
     }
   }
 
+  public synchronized void setShuffle(@NonNull String id, boolean isShuffle) {
+    final Playlist playlist = find(id);
+    if ((playlist != null) && (playlist.isShuffle != isShuffle)) {
+      playlist.isShuffle = isShuffle;
+      changed();
+    }
+  }
+
   // Returns its position, for undo; -1 if there is none
   public synchronized int delete(@NonNull String id) {
     final int index = playlists.indexOf(find(id));

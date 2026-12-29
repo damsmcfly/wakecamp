@@ -28,6 +28,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.source.ShuffleOrder;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.session.DefaultMediaNotificationProvider;
@@ -42,6 +43,7 @@ import com.damsmcfly.wakecamp.R;
 import com.damsmcfly.wakecamp.activity.MainActivity;
 import com.damsmcfly.wakecamp.model.ListSync;
 import com.damsmcfly.wakecamp.model.Listen;
+import com.damsmcfly.wakecamp.model.PlayOrder;
 import com.damsmcfly.wakecamp.model.Playlist;
 import com.damsmcfly.wakecamp.model.Release;
 import com.damsmcfly.wakecamp.model.SearchQuery;
@@ -63,6 +65,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -85,6 +88,9 @@ public class PlayerService extends MediaSessionService {
   // Also a session extra: the playlist in the player, none if it plays something else
   public static final String EXTRA_PLAYLIST = "playlist";
   public static final String EXTRA_ITEM = "item";
+  // Shuffles the playlist in the player, or not, see EXTRA_SHUFFLE
+  public static final String COMMAND_SHUFFLE = "com.damsmcfly.wakecamp.SHUFFLE";
+  public static final String EXTRA_SHUFFLE = "shuffle";
   // Plays the alarm's releases, or goes on with them
   static final String COMMAND_ALARM = "com.damsmcfly.wakecamp.ALARM";
   static final String EXTRA_SAME_RELEASE = "same_release";
@@ -142,6 +148,9 @@ public class PlayerService extends MediaSessionService {
   // Playlist in the player, which follows its changes; null while it plays something else
   @Nullable
   private String playingId = null;
+  // The playlist is shuffled: its own setting, or the alarm's
+  private boolean isShuffled = false;
+  private final PlayOrder playOrder = new PlayOrder(new Random());
   private long sleepTime = 0;
   // Only the latest request counts
   private int loadId = 0;
@@ -254,6 +263,7 @@ public class PlayerService extends MediaSessionService {
           .add(new SessionCommand(COMMAND_PLAY, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_PLAY_BAND, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_PLAY_PLAYLIST, Bundle.EMPTY))
+          .add(new SessionCommand(COMMAND_SHUFFLE, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_ALARM, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_PAUSE, Bundle.EMPTY))
           .add(new SessionCommand(COMMAND_STOP, Bundle.EMPTY))
@@ -281,6 +291,14 @@ public class PlayerService extends MediaSessionService {
           return play(() -> (urls == null) ? readBand(bandUrl) : urls, false, 0);
         case COMMAND_PLAY_PLAYLIST:
           return playPlaylist(args.getString(EXTRA_PLAYLIST, ""), args.getLong(EXTRA_ITEM), false);
+        case COMMAND_SHUFFLE:
+          if (playingId != null) {
+            isShuffled = args.getBoolean(EXTRA_SHUFFLE);
+            Playlists.getInstance(PlayerService.this).setShuffle(playingId, isShuffled);
+            playOrder.clear();
+            updateShuffle();
+          }
+          break;
         case COMMAND_ALARM:
           return playAlarm(args.getBoolean(EXTRA_SAME_RELEASE));
         case COMMAND_PAUSE:
@@ -431,6 +449,10 @@ public class PlayerService extends MediaSessionService {
     // Already in the player. An alarm gives way to normal playback, at the media volume.
     if (!isForAlarm && !isAlarm && !isLoading && playlistId.equals(playingId)) {
       syncPlaylist();
+      if (isShuffled) {
+        playOrder.jump(getUid(player.getMediaItemAt(player.getCurrentMediaItemIndex())), uid);
+        updateShuffle();
+      }
       player.seekTo(start, 0);
       player.prepare();
       player.play();
@@ -506,6 +528,9 @@ public class PlayerService extends MediaSessionService {
     startFade();
     setPlayingId(playlist.id);
     player.setMediaItems(toMediaItems(playlist), playlist.index, 0);
+    isShuffled = playlist.isShuffle;
+    playOrder.clear();
+    updateShuffle();
   }
 
   // The playlist in the player was changed: tracks that stay are left alone
@@ -537,6 +562,9 @@ public class PlayerService extends MediaSessionService {
           player.addMediaItem(index, toMediaItem(playlist.items.get(index)));
         }
       });
+      if (!current.equals(target)) {
+        updateShuffle();
+      }
       if (isEnded && !current.isEmpty() && (player.getMediaItemCount() > current.size())) {
         // Played to the end, then added to: goes on with what is new
         player.pause();
@@ -576,6 +604,12 @@ public class PlayerService extends MediaSessionService {
       .setTag(item.uid)
       .setMediaMetadata(toMetadata(item.release, item.track))
       .build();
+  }
+
+  // Setting of the playlist in the player
+  private boolean isPlaylistShuffled() {
+    final Playlist playlist = (playingId == null) ? null : Playlists.getInstance(this).get(playingId);
+    return (playlist != null) && playlist.isShuffle;
   }
 
   // Of the playlist's item, 0 without playlist
@@ -644,6 +678,8 @@ public class PlayerService extends MediaSessionService {
             }
           }
         }
+        // Replaced tracks lose their place in the order
+        updateShuffle();
       });
     });
   }
@@ -765,14 +801,55 @@ public class PlayerService extends MediaSessionService {
   // also once the alarm no longer rings
   private void setRepeat() {
     phonePlayer.setRepeatMode(isPlaylistAlarm ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF);
-    phonePlayer.setShuffleModeEnabled(isPlaylistAlarm && new AlarmSettings(this).isShuffle());
     if (player != phonePlayer) {
       ((SpeakerPlayer) player).setRepeating(isPlaylistAlarm);
     }
   }
 
+  // Same order on the phone and on speakers. To be called when the tracks of the player have changed.
+  private void updateShuffle() {
+    final int count = player.getMediaItemCount();
+    ShuffleOrder order = null;
+    if (isShuffled && (playingId != null) && (count > 0)) {
+      final List<Long> uids = new ArrayList<>();
+      for (int i = 0; i < count; i++) {
+        uids.add(getUid(player.getMediaItemAt(i)));
+      }
+      playOrder.update(uids, uids.get(player.getCurrentMediaItemIndex()));
+      order = new ShuffleOrder.DefaultShuffleOrder(playOrder.toIndices(uids), System.nanoTime());
+    } else {
+      playOrder.clear();
+    }
+    if (player == phonePlayer) {
+      if (order != null) {
+        phonePlayer.setShuffleOrder(order);
+      }
+      phonePlayer.setShuffleModeEnabled(order != null);
+    } else {
+      ((SpeakerPlayer) player).setShuffleOrder(order);
+    }
+  }
+
+  // Of the tracks after the current one, in the order they are played
+  @NonNull
+  private List<Integer> getFollowing() {
+    final List<Integer> following = new ArrayList<>();
+    final int current = player.getCurrentMediaItemIndex();
+    int index = current;
+    while (following.size() < player.getMediaItemCount() - 1) {
+      index = player.getCurrentTimeline().getNextWindowIndex(index, player.getRepeatMode(), player.getShuffleModeEnabled());
+      if ((index == C.INDEX_UNSET) || (index == current)) {
+        break;
+      }
+      following.add(index);
+    }
+    return following;
+  }
+
   private void start(@NonNull List<MediaItem> items, int index) {
     isPlaylistAlarm = isAlarm && (playingId != null);
+    isShuffled = isPlaylistAlarm ? new AlarmSettings(this).isShuffle() : isPlaylistShuffled();
+    playOrder.clear();
     setRepeat();
     isPausedByFocus = false;
     // Set while stopped: focus is not handled the same way
@@ -788,6 +865,7 @@ public class PlayerService extends MediaSessionService {
     choosePlayer();
     startFade();
     player.setMediaItems(items, index, 0);
+    updateShuffle();
     player.prepare();
     player.play();
   }
@@ -855,6 +933,7 @@ public class PlayerService extends MediaSessionService {
     // Same track for the scrobbler
     isRefreshing = true;
     player.setMediaItems(items, index, position);
+    updateShuffle();
     handler.post(() -> isRefreshing = false);
     player.prepare();
     if (isPlaying) {
@@ -914,6 +993,11 @@ public class PlayerService extends MediaSessionService {
     isAlarm = false;
     isPlaylistAlarm = false;
     setRepeat();
+    if (isShuffled != isPlaylistShuffled()) {
+      isShuffled = !isShuffled;
+      playOrder.clear();
+      updateShuffle();
+    }
     phonePlayer.setAudioAttributes(MEDIA, true);
     startFade();
   }
@@ -1029,6 +1113,7 @@ public class PlayerService extends MediaSessionService {
         // Same track for the scrobbler
         isRefreshing = true;
         player.setMediaItems(items, player.getCurrentMediaItemIndex(), position);
+        updateShuffle();
         player.prepare();
         // The player's events come after this call
         handler.post(() -> isRefreshing = false);
@@ -1044,7 +1129,7 @@ public class PlayerService extends MediaSessionService {
 
   // Next track kept on the phone, false without any
   private boolean skipToFile() {
-    for (int i = player.getCurrentMediaItemIndex() + 1; i < player.getMediaItemCount(); i++) {
+    for (final int i : getFollowing()) {
       final String stream = streams.get(player.getMediaItemAt(i).mediaId);
       if ((stream != null) && stream.startsWith("file:")) {
         player.seekTo(i, 0);
@@ -1056,12 +1141,9 @@ public class PlayerService extends MediaSessionService {
   }
 
   private void skipTrack() {
-    final int count = player.getMediaItemCount();
-    final int current = player.getCurrentMediaItemIndex();
-    // Back to the first ones if they are repeated
-    for (int i = current + 1; i < (isPlaylistAlarm ? (current + count) : count); i++) {
-      if (!NOT_STREAMED.equals(streams.get(player.getMediaItemAt(i % count).mediaId))) {
-        player.seekTo(i % count, 0);
+    for (final int i : getFollowing()) {
+      if (!NOT_STREAMED.equals(streams.get(player.getMediaItemAt(i).mediaId))) {
+        player.seekTo(i, 0);
         player.prepare();
         return;
       }
@@ -1069,7 +1151,7 @@ public class PlayerService extends MediaSessionService {
   }
 
   private void skipRelease(@NonNull String url) {
-    for (int i = player.getCurrentMediaItemIndex() + 1; i < player.getMediaItemCount(); i++) {
+    for (final int i : getFollowing()) {
       final Entry entry = entries.get(player.getMediaItemAt(i).mediaId);
       if ((entry != null) && !entry.release.url.equals(url)) {
         player.seekTo(i, 0);
