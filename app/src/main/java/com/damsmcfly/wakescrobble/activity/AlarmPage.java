@@ -195,18 +195,14 @@ class AlarmPage extends Page {
     });
     orderRadioGroup.setVisibility((count > 1) ? View.VISIBLE : View.GONE);
     randomSpinner.setVisibility(isSearch ? View.VISIBLE : View.GONE);
-    final int randomCount = fillRandom();
-    if (!hasMusic(isSearch)) {
-      musicTextView.setText(isSearch ? R.string.alarm_no_release : R.string.alarm_no_track);
-    } else {
-      // How to get more choices, when there is only the library
-      musicTextView.setText((randomCount > 1) ? R.string.alarm_random : R.string.alarm_random_more);
-    }
-    musicTextView.setVisibility((count == 0) ? View.VISIBLE : View.GONE);
+    fillRandom();
+    // Only when there is nothing to play
+    musicTextView.setText(isSearch ? R.string.alarm_no_release : R.string.alarm_no_track);
+    musicTextView.setVisibility(hasMusic(isSearch) ? View.GONE : View.VISIBLE);
   }
 
-  // Library, saved pages, latest tags; returns their number
-  private int fillRandom() {
+  // Library, saved pages, latest tags
+  private void fillRandom() {
     final List<SearchQuery> queries = new ArrayList<>();
     final List<String> labels = new ArrayList<>();
     queries.add(new SearchQuery());
@@ -239,7 +235,6 @@ class AlarmPage extends Page {
         showMusic();
       }
     });
-    return queries.size();
   }
 
   private boolean hasMusic(boolean isSearch) {

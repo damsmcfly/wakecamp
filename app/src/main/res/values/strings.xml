@@ -211,8 +211,6 @@
     <string name="my_music_text">Only for music you own the rights to: your bands, your label.\n\nReleases of this page that you save in Library will be kept in the Music/wakescrobble folder of the phone, to be played offline. They are read from Bandcamp off mobile data, while the app is open.\n\nDeleting a release from Library, or switching this off, deletes its files.\n\nAndroid may then ask to access audio files: it lets the app find its files again after it is reinstalled.</string>
     <string name="offline">%1$s · offline</string>
     <string name="offline_part">%1$s · %2$d offline</string>
-    <string name="alarm_random">A random release, different each time</string>
-    <string name="alarm_random_more">A random release, different each time. Save pages, or search by tags, to have them in this list.</string>
     <string name="random_library">My library</string>
     <string name="random_tags">Tags: %1$s</string>
     <string name="alarm_no_release">Your library is empty. In Search, save releases with the floppy disk.</string>

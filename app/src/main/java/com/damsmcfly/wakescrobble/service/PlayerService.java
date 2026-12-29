@@ -17,7 +17,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
-import androidx.lifecycle.Observer;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -129,13 +128,6 @@ public class PlayerService extends MediaSessionService {
   private final Runnable speakersListener = this::onSpeakerChange;
   private final Runnable libraryListener = this::updateTags;
   private final Runnable playlistsListener = this::syncPlaylist;
-  // Repeated, and maybe shuffled, only while the alarm rings
-  private final Observer<Boolean> ringingObserver = isRinging -> {
-    if (!isRinging) {
-      phonePlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
-      phonePlayer.setShuffleModeEnabled(false);
-    }
-  };
   private final Runnable sleepRunnable = () -> {
     setSleep(0);
     player.pause();
@@ -358,12 +350,10 @@ public class PlayerService extends MediaSessionService {
     provider.setSmallIcon(R.drawable.ic_album_white_24dp);
     setMediaNotificationProvider(provider);
     loadCurrentPlaylist();
-    AlarmService.isRinging().observeForever(ringingObserver);
   }
 
   @Override
   public void onDestroy() {
-    AlarmService.isRinging().removeObserver(ringingObserver);
     loadId++;
     handler.removeCallbacksAndMessages(null);
     executor.shutdownNow();
@@ -505,6 +495,8 @@ public class PlayerService extends MediaSessionService {
     }
     clearContent();
     isAlarm = false;
+    isPlaylistAlarm = false;
+    setRepeat();
     player.pause();
     phonePlayer.setAudioAttributes(MEDIA, true);
     choosePlayer();
@@ -766,10 +758,14 @@ public class PlayerService extends MediaSessionService {
     return -1;
   }
 
-  // A playlist goes on until the alarm is dismissed
+  // The playlist of an alarm goes on until it is dismissed, or something else is played:
+  // also once the alarm no longer rings
   private void setRepeat() {
     phonePlayer.setRepeatMode(isPlaylistAlarm ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF);
     phonePlayer.setShuffleModeEnabled(isPlaylistAlarm && new AlarmSettings(this).isShuffle());
+    if (player != phonePlayer) {
+      ((SpeakerPlayer) player).setRepeating(isPlaylistAlarm);
+    }
   }
 
   private void start(@NonNull List<MediaItem> items, int index) {
@@ -817,6 +813,9 @@ public class PlayerService extends MediaSessionService {
     oldPlayer.stop();
     oldPlayer.clearMediaItems();
     player = newPlayer;
+    if (player != phonePlayer) {
+      ((SpeakerPlayer) player).setRepeating(isPlaylistAlarm);
+    }
     player.addListener(playerListener);
     session.setPlayer(player);
     if (oldPlayer != phonePlayer) {
@@ -911,8 +910,7 @@ public class PlayerService extends MediaSessionService {
     }
     isAlarm = false;
     isPlaylistAlarm = false;
-    phonePlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
-    phonePlayer.setShuffleModeEnabled(false);
+    setRepeat();
     phonePlayer.setAudioAttributes(MEDIA, true);
     startFade();
   }
@@ -1055,9 +1053,12 @@ public class PlayerService extends MediaSessionService {
   }
 
   private void skipTrack() {
-    for (int i = player.getCurrentMediaItemIndex() + 1; i < player.getMediaItemCount(); i++) {
-      if (!NOT_STREAMED.equals(streams.get(player.getMediaItemAt(i).mediaId))) {
-        player.seekTo(i, 0);
+    final int count = player.getMediaItemCount();
+    final int current = player.getCurrentMediaItemIndex();
+    // Back to the first ones if they are repeated
+    for (int i = current + 1; i < (isPlaylistAlarm ? (current + count) : count); i++) {
+      if (!NOT_STREAMED.equals(streams.get(player.getMediaItemAt(i % count).mediaId))) {
+        player.seekTo(i % count, 0);
         player.prepare();
         return;
       }

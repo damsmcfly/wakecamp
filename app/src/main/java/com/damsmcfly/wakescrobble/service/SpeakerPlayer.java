@@ -95,6 +95,7 @@ final class SpeakerPlayer extends SimpleBasePlayer {
   private boolean isTrackHeard;
   // The speaker doesn't have the current track (any more)
   private boolean isTrackToSend = true;
+  private boolean isRepeating = false;
   // Where to go on once the track plays, e.g. when coming from the phone
   private long resumeMs = 0;
   private int pollFailures;
@@ -139,6 +140,7 @@ final class SpeakerPlayer extends SimpleBasePlayer {
       .setPlaybackState(state)
       .setPlayWhenReady(isPlayWhenReady, PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
       .setPlayerError(error)
+      .setRepeatMode(isRepeating ? REPEAT_MODE_ALL : REPEAT_MODE_OFF)
       .setDeviceInfo(DEVICE_INFO)
       .setDeviceVolume(volume)
       .setPlaylist(playlist);
@@ -343,6 +345,12 @@ final class SpeakerPlayer extends SimpleBasePlayer {
   }
 
   // Other track, played at once if the player is playing
+  // From the first track again after the last one
+  void setRepeating(boolean isRepeating) {
+    this.isRepeating = isRepeating;
+    invalidateState();
+  }
+
   private void moveTo(int newIndex, long newPositionMs) {
     index = newIndex;
     trackId++;
@@ -468,8 +476,8 @@ final class SpeakerPlayer extends SimpleBasePlayer {
     if ((mediaItem.localConfiguration != null) && relay.hasFailed(mediaItem.localConfiguration.uri.toString())) {
       fail(trackId, "Stream lost");
     } else if ((durationMs == null) || (getPosition() >= durationMs - END_MARGIN_MS)) {
-      if (index < playlist.size() - 1) {
-        moveTo(index + 1, 0);
+      if ((index < playlist.size() - 1) || isRepeating) {
+        moveTo((index + 1) % playlist.size(), 0);
       } else {
         stopSpeaker();
         state = STATE_ENDED;
