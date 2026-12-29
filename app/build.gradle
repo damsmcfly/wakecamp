@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = 'com.damsmcfly.wakescrobble'
+    namespace = 'com.damsmcfly.wakecamp'
     compileSdk = 37
 
     defaultConfig {
-        applicationId = 'com.damsmcfly.wakescrobble'
+        applicationId = 'com.damsmcfly.wakecamp'
         minSdk = 26
         targetSdk = 37
-        versionCode = 21
-        versionName = '0.9.9'
+        versionCode = 22
+        versionName = '0.10.0'
     }
 
     // Release key: given by the build machine (GitHub secrets), never stored in the repository

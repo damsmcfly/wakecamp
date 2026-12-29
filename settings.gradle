@@ -1,4 +1,4 @@
-rootProject.name = 'wakescrobble'
+rootProject.name = 'wakecamp'
 
 include ':app'
 

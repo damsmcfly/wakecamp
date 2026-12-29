@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">wakescrobble</string>
+    <string name="app_name" translatable="false">wakecamp</string>
     <string name="title_alarm">Alarm</string>
     <string name="title_search">Search</string>
     <string name="title_library">Library</string>
@@ -88,7 +88,7 @@
     <string name="scrobble_not_connected">Not connected</string>
     <string name="scrobble_connecting">Connecting…</string>
     <string name="scrobble_failed">Failed: %1$s</string>
-    <string name="bandcamp_note">wakescrobble is not made by or linked to Bandcamp. It plays the free streams of bandcamp.com. If you like what wakes you up, buy it there: it pays the artists.</string>
+    <string name="bandcamp_note">wakecamp is not made by or linked to Bandcamp. It plays the free streams of bandcamp.com. If you like what wakes you up, buy it there: it pays the artists.</string>
     <string name="link_not_supported">Type a name without spaces, as in smuv.bandcamp.com, or paste the link of an artist, a label or a release.</string>
     <string name="page_failed">No release could be read on %1$s</string>
     <string name="menu">Menu</string>
@@ -131,13 +131,13 @@
     <string name="import_text">Restores a backup made with Export:\n\n• adds your releases, pages and playlists (those already here are kept)\n• replaces your alarm and settings\n\nAfterwards, sign in again in Scrobbling, and switch the alarm on.</string>
     <string name="import_button">Choose backup file</string>
     <string name="import_failed">The file could not be read.</string>
-    <string name="import_not_valid">This file is not a wakescrobble backup.</string>
+    <string name="import_not_valid">This file is not a wakecamp backup.</string>
     <string name="no_file_picker">No app to choose a file.</string>
     <string name="title_about">About</string>
     <string name="about_text">An alarm clock that wakes you up to Bandcamp releases, and scrobbles them to Last.fm and ListenBrainz.</string>
-    <string name="about_source">wakescrobble on GitHub</string>
+    <string name="about_source">wakecamp on GitHub</string>
     <string name="heading_origins">Built on</string>
-    <string name="about_origins">wakescrobble comes from radioscrobble, itself a fork of RadioUpnp by Stéphane Treuchot: alarm, sleep timer and UPnP/DLNA speakers.</string>
+    <string name="about_origins">wakecamp comes from radioscrobble, itself a fork of RadioUpnp by Stéphane Treuchot: alarm, sleep timer and UPnP/DLNA speakers.</string>
     <string name="about_radioupnp">RadioUpnp on GitHub</string>
     <string name="heading_license">License</string>
     <string name="about_license">Free software under the MIT License. Not made by or linked to Bandcamp.</string>
@@ -150,7 +150,7 @@
     <string name="update_none">You have the latest version</string>
     <string name="update_failed">Couldn\'t check for updates</string>
     <string name="title_donate">Buy me a beer</string>
-    <string name="donate_text">wakescrobble is free, has no ads, and will never sell what you listen to.\n\nIf it helps you out of bed, help me buy a beer (or a coffee, given the hour).</string>
+    <string name="donate_text">wakecamp is free, has no ads, and will never sell what you listen to.\n\nIf it helps you out of bed, help me buy a beer (or a coffee, given the hour).</string>
     <string name="donate_button">Donate with PayPal</string>
     <string name="title_report">Report a problem</string>
     <string name="report_text">Creates a report of what the app did. For the best result, make it right after the problem, without restarting the app.\n\nIt contains the app\'s recent technical log, your phone\'s model and its Android version. Nothing is sent automatically: you choose the app and the recipient.</string>
@@ -208,7 +208,7 @@
     <string name="my_music">My music</string>
     <string name="my_music_switch">My music: keep it on the phone</string>
     <string name="my_music_confirm">It\'s my music</string>
-    <string name="my_music_text">Only for music you own the rights to: your bands, your label.\n\nReleases of this page that you save in Library will be kept in the Music/wakescrobble folder of the phone, to be played offline. They are read from Bandcamp off mobile data, while the app is open.\n\nDeleting a release from Library, or switching this off, deletes its files.\n\nAndroid may then ask to access audio files: it lets the app find its files again after it is reinstalled.</string>
+    <string name="my_music_text">Only for music you own the rights to: your bands, your label.\n\nReleases of this page that you save in Library will be kept in the Music/wakecamp folder of the phone, to be played offline. They are read from Bandcamp off mobile data, while the app is open.\n\nDeleting a release from Library, or switching this off, deletes its files.\n\nAndroid may then ask to access audio files: it lets the app find its files again after it is reinstalled.</string>
     <string name="offline">%1$s · offline</string>
     <string name="offline_part">%1$s · %2$d offline</string>
     <string name="random_tags">Tags: %1$s</string>

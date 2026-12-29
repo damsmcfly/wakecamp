@@ -1,0 +1,185 @@
+// Copyright (c) 2026 damsmcfly. MIT License, see LICENSE.
+
+package com.damsmcfly.wakecamp.activity;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.damsmcfly.wakecamp.R;
+import com.damsmcfly.wakecamp.service.Images;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+// Releases, with buttons to add them to the current playlist, to play them, and to save them if they are not
+class ReleaseAdapter extends RecyclerView.Adapter<ReleaseAdapter.ViewHolder> {
+  @NonNull
+  private final Listener listener;
+  private final List<Row> rows = new ArrayList<>();
+
+  ReleaseAdapter(@NonNull Listener listener) {
+    this.listener = listener;
+  }
+
+  void setRows(@NonNull List<Row> newRows) {
+    final List<Row> oldRows = new ArrayList<>(rows);
+    final DiffUtil.DiffResult difference = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+      @Override
+      public int getOldListSize() {
+        return oldRows.size();
+      }
+
+      @Override
+      public int getNewListSize() {
+        return newRows.size();
+      }
+
+      @Override
+      public boolean areItemsTheSame(int oldPosition, int newPosition) {
+        return oldRows.get(oldPosition).url.equals(newRows.get(newPosition).url);
+      }
+
+      @Override
+      public boolean areContentsTheSame(int oldPosition, int newPosition) {
+        return oldRows.get(oldPosition).isSame(newRows.get(newPosition));
+      }
+    });
+    rows.clear();
+    rows.addAll(newRows);
+    difference.dispatchUpdatesTo(this);
+  }
+
+  @Override
+  @NonNull
+  public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+    return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.row_release, parent, false));
+  }
+
+  @Override
+  public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+    holder.bind(rows.get(position));
+  }
+
+  @NonNull
+  Row getRow(int position) {
+    return rows.get(position);
+  }
+
+  @Override
+  public int getItemCount() {
+    return rows.size();
+  }
+
+  interface Listener {
+    void onOpen(@NonNull String url);
+
+    void onPlay(@NonNull String url);
+
+    void onAdd(@NonNull Row row);
+
+    // Button at the end of the row
+    void onAction(@NonNull Row row);
+  }
+
+  // Button at the end of the row
+  enum Action {
+    NONE(0, 0, 0),
+    SAVE(R.drawable.ic_save_24dp, R.string.save_release, R.color.text),
+    SAVING(R.drawable.ic_save_24dp, R.string.saving, R.color.text),
+    SAVED(R.drawable.ic_done_white_24dp, R.string.saved, R.color.accent_text);
+
+    final int icon;
+    final int description;
+    final int color;
+
+    Action(int icon, int description, int color) {
+      this.icon = icon;
+      this.description = description;
+      this.color = color;
+    }
+  }
+
+  static final class Row {
+    @NonNull
+    final String url;
+    @NonNull
+    final String title;
+    @NonNull
+    final String artist;
+    @NonNull
+    final String details;
+    @NonNull
+    final String artworkUrl;
+    final boolean isPlayable;
+    @NonNull
+    final Action action;
+
+    Row(@NonNull String url, @NonNull String title, @NonNull String artist, @NonNull String details,
+        @NonNull String artworkUrl, boolean isPlayable, @NonNull Action action) {
+      this.url = url;
+      this.title = title;
+      this.artist = artist;
+      this.details = details;
+      this.artworkUrl = artworkUrl;
+      this.isPlayable = isPlayable;
+      this.action = action;
+    }
+
+    boolean isSame(@NonNull Row other) {
+      return Objects.equals(title, other.title) && Objects.equals(artist, other.artist) && Objects.equals(details, other.details) &&
+        Objects.equals(artworkUrl, other.artworkUrl) && (isPlayable == other.isPlayable) && (action == other.action);
+    }
+  }
+
+  class ViewHolder extends RecyclerView.ViewHolder {
+    private final ImageView coverImageView;
+    private final TextView titleTextView;
+    private final TextView artistTextView;
+    private final TextView detailsTextView;
+    private final View addButton;
+    private final View playButton;
+    private final ImageButton actionButton;
+
+    ViewHolder(@NonNull View view) {
+      super(view);
+      coverImageView = view.findViewById(R.id.row_cover);
+      titleTextView = view.findViewById(R.id.row_title);
+      artistTextView = view.findViewById(R.id.row_artist);
+      detailsTextView = view.findViewById(R.id.row_details);
+      addButton = view.findViewById(R.id.row_add_button);
+      playButton = view.findViewById(R.id.row_play_button);
+      actionButton = view.findViewById(R.id.row_action);
+    }
+
+    void bind(@NonNull Row row) {
+      Images.show(coverImageView, row.artworkUrl, Images.SMALL);
+      titleTextView.setText(row.title);
+      artistTextView.setText(row.artist);
+      detailsTextView.setText(row.details);
+      detailsTextView.setVisibility(row.details.isEmpty() ? View.GONE : View.VISIBLE);
+      addButton.setVisibility(row.isPlayable ? View.VISIBLE : View.GONE);
+      playButton.setVisibility(row.isPlayable ? View.VISIBLE : View.GONE);
+      addButton.setOnClickListener(v -> listener.onAdd(row));
+      playButton.setOnClickListener(v -> listener.onPlay(row.url));
+      final boolean isDimmed = (row.action == Action.SAVING);
+      actionButton.setVisibility((row.action == Action.NONE) ? View.GONE : View.VISIBLE);
+      if (row.action != Action.NONE) {
+        actionButton.setImageResource(row.action.icon);
+        actionButton.setColorFilter(actionButton.getContext().getColor(row.action.color));
+        actionButton.setContentDescription(actionButton.getContext().getString(row.action.description));
+      }
+      actionButton.setAlpha(isDimmed ? 0.45f : 1f);
+      actionButton.setOnClickListener(((row.action == Action.SAVING) || (row.action == Action.SAVED)) ? null : v -> listener.onAction(row));
+      itemView.setOnClickListener(v -> listener.onOpen(row.url));
+    }
+  }
+}

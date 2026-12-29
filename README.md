@@ -1,4 +1,4 @@
-# wakescrobble
+# wakecamp
 
 Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles them to Last.fm and/or ListenBrainz with the right tags. Sister app of [radioscrobble](https://github.com/damsmcfly/radioscrobble).
 
@@ -7,7 +7,7 @@ Alarm clock for Android that wakes you up to Bandcamp releases, and scrobbles th
 - **Search**: the page of an artist or label, by name (`smuv`) or link; the link of a release; or a combination of genres, by sales, date or at random
 - **Pages and library**: save artists, labels and releases; swipe right to delete
 - **Playlists**: add releases, or the latest ones of an artist, with +; drag tracks to reorder them, swipe right to delete
-- **Your own music offline**: on the page of your band or label, switch on *My music*; its releases saved in the library are kept in `Music/wakescrobble/artist/artist - date - release/01 - title.mp3`
+- **Your own music offline**: on the page of your band or label, switch on *My music*; its releases saved in the library are kept in `Music/wakecamp/artist/artist - date - release/01 - title.mp3`
 - **Wake up to a playlist**: in turn or shuffled, each alarm goes on from the last track
 - **Random**: or let each alarm pick a release from the library, a saved page, or the latest tags searched
 - **Clean tags**: artist, title, album, album artist, track number and duration are saved with each release, and can be corrected before they are scrobbled
@@ -27,7 +27,7 @@ For signed releases, add the same four secrets as in radioscrobble: `RELEASE_KEY
 
 ## About Bandcamp
 
-wakescrobble is not made by or linked to Bandcamp, which has no public API for this. It reads the same addresses as bandcamp.com, one request per action or alarm (adding an artist to a playlist reads its 20 latest releases at most), and streams what Bandcamp streams for free. It does not download music, except from the pages whose rights you state you own. If Bandcamp changes its site, `model/BandcampParser.java` and `service/Bandcamp.java` are the files to fix.
+wakecamp is not made by or linked to Bandcamp, which has no public API for this. It reads the same addresses as bandcamp.com, one request per action or alarm (adding an artist to a playlist reads its 20 latest releases at most), and streams what Bandcamp streams for free. It does not download music, except from the pages whose rights you state you own. If Bandcamp changes its site, `model/BandcampParser.java` and `service/Bandcamp.java` are the files to fix.
 
 Bandcamp's [acceptable use policy](https://get.bandcamp.help/articles/15263124-bandcamp-s-acceptable-use-and-moderation-policy) forbids automated extraction of its content. Read it before you distribute this app.
 
