@@ -14,11 +14,14 @@ import androidx.annotation.Nullable;
 import com.damsmcfly.wakescrobble.model.BandPage;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -73,6 +76,48 @@ public final class SavedPages {
       pages.add(Math.min(index, pages.size()), page);
       changed();
     }
+  }
+
+  // The user owns the rights to its music, or not; saved if it wasn't
+  public synchronized void setMine(@NonNull BandPage band, boolean isMine, @NonNull List<String> releases) {
+    final BandPage page;
+    try {
+      page = BandPage.fromJson(band.toJson());
+    } catch (JSONException exception) {
+      throw new IllegalStateException(exception);
+    }
+    page.isMine = isMine;
+    page.releases.clear();
+    final int index = indexOf(band.url);
+    if (isMine) {
+      // Known ones are kept: the page may have been read in part, and files depend on this
+      final Set<String> urls = new LinkedHashSet<>(releases);
+      if (index >= 0) {
+        urls.addAll(pages.get(index).releases);
+      }
+      page.releases.addAll(urls);
+    }
+    if (index < 0) {
+      pages.add(0, page);
+    } else {
+      pages.set(index, page);
+    }
+    changed();
+  }
+
+  @Nullable
+  public synchronized BandPage get(@NonNull String url) {
+    final int index = indexOf(url);
+    return (index < 0) ? null : pages.get(index);
+  }
+
+  public synchronized boolean isMine(@NonNull String releaseUrl) {
+    for (final BandPage page : pages) {
+      if (page.isMine(releaseUrl)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // Returns its position, for undo; -1 if it wasn't here

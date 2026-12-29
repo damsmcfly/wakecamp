@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.Release;
 import com.damsmcfly.wakescrobble.service.Library;
+import com.damsmcfly.wakescrobble.service.Offline;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,12 +46,23 @@ class LibraryPage extends Page {
         release.url,
         release.title,
         release.artist,
-        release.isAuto ? activity.getString(R.string.found_by_alarm, tracks) : tracks,
+        getDetails(release, tracks),
         release.artworkUrl,
         true,
         ReleaseAdapter.Action.NONE));
     }
     adapter.setRows(rows);
     view.findViewById(R.id.library_empty_text_view).setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+  }
+
+  @NonNull
+  private String getDetails(@NonNull Release release, @NonNull String tracks) {
+    final Offline offline = Offline.getInstance(activity);
+    if (offline.isKept(release)) {
+      final int count = offline.count(release);
+      return (count == release.tracks.size()) ? activity.getString(R.string.offline, tracks) :
+        activity.getString(R.string.offline_part, tracks, count);
+    }
+    return release.isAuto ? activity.getString(R.string.found_by_alarm, tracks) : tracks;
   }
 }

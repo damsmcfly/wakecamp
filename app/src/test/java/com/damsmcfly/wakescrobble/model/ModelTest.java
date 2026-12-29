@@ -106,6 +106,55 @@ public class ModelTest {
   }
 
   @Test
+  public void offlineNames() {
+    final Release release = new Release();
+    release.artist = "AC/DC";
+    release.date = "2026-12-24";
+    release.title = "What? Now...";
+    final Track track = new Track();
+    track.number = 3;
+    track.title = "...And: \"Rain\"";
+    assertEquals("AC_DC/AC_DC - 2026-12-24 - What_ Now/03 - _And_ _Rain_.mp3", OfflinePath.of(release, track));
+    release.date = "";
+    release.artist = "..";
+    release.title = "\uD83C\uDFB5".repeat(60);
+    track.number = 0;
+    track.title = "x".repeat(300);
+    final String path = OfflinePath.of(release, track);
+    assertEquals(3, path.split("/").length);
+    assertTrue(path.startsWith("_/_ - \uD83C\uDFB5"));
+    for (final String name : path.split("/")) {
+      assertTrue(name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 255);
+    }
+    assertTrue(path.contains("/01 - x"));
+  }
+
+  @Test
+  public void byteRanges() {
+    assertEquals("[0, 99]", java.util.Arrays.toString(ByteRange.parse(null, 100)));
+    assertEquals("[0, 99]", java.util.Arrays.toString(ByteRange.parse("bytes=0-", 100)));
+    assertEquals("[10, 19]", java.util.Arrays.toString(ByteRange.parse("bytes=10-19", 100)));
+    assertEquals("[90, 99]", java.util.Arrays.toString(ByteRange.parse("bytes=90-500", 100)));
+    assertEquals("[95, 99]", java.util.Arrays.toString(ByteRange.parse("bytes=-5", 100)));
+    assertEquals("null", java.util.Arrays.toString(ByteRange.parse("bytes=100-", 100)));
+    assertEquals("[0, 99]", java.util.Arrays.toString(ByteRange.parse("lines=1-2", 100)));
+  }
+
+  @Test
+  public void myMusic() throws Exception {
+    BandPage band = new BandPage();
+    band.url = "https://label.bandcamp.com/music";
+    assertFalse(band.isMine("https://label.bandcamp.com/album/a"));
+    band.isMine = true;
+    band.releases.add("https://artist.bandcamp.com/album/b");
+    band = BandPage.fromJson(band.toJson());
+    assertTrue(band.isMine("https://label.bandcamp.com/album/a"));
+    assertTrue(band.isMine("https://artist.bandcamp.com/album/b"));
+    assertFalse(band.isMine("https://artist.bandcamp.com/album/c"));
+    assertFalse(band.isMine("https://other.bandcamp.com/album/a"));
+  }
+
+  @Test
   public void playlists() throws Exception {
     final Release release = BandcampParser.parseRelease(page("album", "Solo", "Suite", null, "{}",
       track(1, 1, null, "Rain", 100, true), track(2, 2, null, "Sun", 100, true), track(3, 3, null, "Snow", 100, true)));

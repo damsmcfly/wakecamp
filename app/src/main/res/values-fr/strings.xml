@@ -209,6 +209,12 @@
     <string name="heading_launch">Page affichée au lancement</string>
     <string name="launch_last">Dernière page utilisée</string>
     <string name="source_playlist">Playlist</string>
+    <string name="my_music">Ma musique</string>
+    <string name="my_music_switch">Ma musique : garder sur le téléphone</string>
+    <string name="my_music_confirm">C\'est ma musique</string>
+    <string name="my_music_text">Seulement pour la musique dont vous avez les droits : vos groupes, votre label.\n\nLes albums de cette page que vous enregistrez dans Bibliothèque seront gardés dans le dossier Music/wakescrobble du téléphone, pour être lus hors ligne. Ils sont lus depuis Bandcamp hors données mobiles, quand l\'application est ouverte.\n\nSupprimer un album de Bibliothèque, ou désactiver cette option, supprime ses fichiers.\n\nAndroid peut ensuite demander l\'accès aux fichiers audio : cela permet à l\'application de retrouver ses fichiers après une réinstallation.</string>
+    <string name="offline">%1$s · hors ligne</string>
+    <string name="offline_part">%1$s · %2$d hors ligne</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

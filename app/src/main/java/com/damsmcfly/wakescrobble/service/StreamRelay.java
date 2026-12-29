@@ -2,16 +2,21 @@
 
 package com.damsmcfly.wakescrobble.service;
 
+import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.damsmcfly.wakescrobble.model.ByteRange;
+
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -102,10 +107,51 @@ final class StreamRelay {
         writeHeaders(output, "404 Not Found", null);
         return;
       }
-      relay(url, isHead, range, output);
+      if (url.startsWith("file:")) {
+        relayFile(new File(Uri.parse(url).getPath()), url, isHead, range, output);
+      } else {
+        relay(url, isHead, range, output);
+      }
     } catch (IOException exception) {
       // Speakers often hang up and ask again
       Log.d(LOG_TAG, "Client gone: " + exception.getMessage());
+    }
+  }
+
+  // Track kept on the phone
+  private void relayFile(
+    @NonNull File file, @NonNull String url, boolean isHead, @Nullable String range, @NonNull OutputStream output) throws IOException {
+    final RandomAccessFile input;
+    try {
+      input = new RandomAccessFile(file, "r");
+    } catch (IOException exception) {
+      failedUrls.add(url);
+      writeHeaders(output, "404 Not Found", null);
+      return;
+    }
+    try (RandomAccessFile content = input) {
+      final long size = content.length();
+      final long[] part = ByteRange.parse(range, size);
+      if (part == null) {
+        writeHeaders(output, "416 Error", null);
+        return;
+      }
+      final boolean isPart = (part[0] > 0) || (part[1] < size - 1);
+      long left = part[1] - part[0] + 1;
+      output.write((
+        "HTTP/1.1 " + (isPart ? "206 Partial Content" : "200 OK") + "\r\nContent-Type: audio/mpeg\r\nContent-Length: " + left + "\r\n" +
+          (isPart ? "Content-Range: bytes " + part[0] + "-" + part[1] + "/" + size + "\r\n" : "") +
+          "Accept-Ranges: bytes\r\ntransferMode.dlna.org: Streaming\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+      if (!isHead) {
+        content.seek(part[0]);
+        final byte[] buffer = new byte[BUFFER_SIZE];
+        int length;
+        while ((left > 0) && ((length = content.read(buffer, 0, (int) Math.min(left, buffer.length))) > 0)) {
+          output.write(buffer, 0, length);
+          left -= length;
+        }
+      }
+      output.flush();
     }
   }
 

@@ -572,7 +572,8 @@ public class PlayerService extends MediaSessionService {
     final String id = toMediaId(item.release.url, item.track.id);
     entries.put(id, new Entry(item.release, item.track));
     if (!streams.containsKey(id)) {
-      streams.put(id, item.track.streamUrl.isEmpty() ? NO_STREAM : item.track.streamUrl);
+      final String file = Offline.getInstance(this).getUri(item.release, item.track);
+      streams.put(id, (file != null) ? file : item.track.streamUrl.isEmpty() ? NO_STREAM : item.track.streamUrl);
     }
     return new MediaItem.Builder()
       .setMediaId(id)
@@ -1001,7 +1002,10 @@ public class PlayerService extends MediaSessionService {
         isLoading = false;
         recoveringUrl = null;
         if (release == null) {
-          if (!isAlarm && (getSystemService(ConnectivityManager.class).getActiveNetwork() == null)) {
+          final boolean isOffline = (getSystemService(ConnectivityManager.class).getActiveNetwork() == null);
+          if (isOffline && skipToFile()) {
+            refreshTimes.remove(url);
+          } else if (!isAlarm && isOffline) {
             // Offline: stays here, for the user to try again
             refreshTimes.remove(url);
           } else {
@@ -1037,6 +1041,19 @@ public class PlayerService extends MediaSessionService {
     return (stream == null) ? item : item.buildUpon().setUri(stream).build();
   }
 
+  // Next track kept on the phone, false without any
+  private boolean skipToFile() {
+    for (int i = player.getCurrentMediaItemIndex() + 1; i < player.getMediaItemCount(); i++) {
+      final String stream = streams.get(player.getMediaItemAt(i).mediaId);
+      if ((stream != null) && stream.startsWith("file:")) {
+        player.seekTo(i, 0);
+        player.prepare();
+        return true;
+      }
+    }
+    return false;
+  }
+
   private void skipTrack() {
     for (int i = player.getCurrentMediaItemIndex() + 1; i < player.getMediaItemCount(); i++) {
       if (!NOT_STREAMED.equals(streams.get(player.getMediaItemAt(i).mediaId))) {
@@ -1066,6 +1083,11 @@ public class PlayerService extends MediaSessionService {
   // Release with its streams, null if it can't be played. Executor thread.
   @Nullable
   private Release read(@NonNull String url, boolean isForAlarm) {
+    final Offline offline = Offline.getInstance(this);
+    final Release kept = offline.read(url, true);
+    if (kept != null) {
+      return kept;
+    }
     try {
       final Library library = Library.getInstance(this);
       final Release fresh = Bandcamp.getRelease(url);
@@ -1078,6 +1100,7 @@ public class PlayerService extends MediaSessionService {
         if (merged.tracks.size() != saved.tracks.size()) {
           library.put(merged);
         }
+        offline.addFiles(merged);
         return merged;
       }
       // Found by the alarm: kept, so that it can be found again
@@ -1088,7 +1111,8 @@ public class PlayerService extends MediaSessionService {
       return fresh;
     } catch (Exception exception) {
       Log.w(LOG_TAG, "Release could not be read: " + url, exception);
-      return null;
+      // The tracks that are here, if any
+      return offline.read(url, false);
     }
   }
 

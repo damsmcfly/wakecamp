@@ -13,6 +13,17 @@
         android:accessibilityLiveRegion="polite"
         android:textColor="@color/text" />
 
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/band_mine_switch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:minHeight="48dp"
+        android:text="@string/my_music_switch"
+        android:textColor="@color/text"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
     <Button
         android:id="@+id/band_retry_button"
         style="@style/OutlineButton"

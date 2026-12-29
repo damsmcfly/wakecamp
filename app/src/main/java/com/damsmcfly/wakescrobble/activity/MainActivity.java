@@ -46,6 +46,7 @@ import com.damsmcfly.wakescrobble.service.Bandcamp;
 import com.damsmcfly.wakescrobble.service.History;
 import com.damsmcfly.wakescrobble.service.Images;
 import com.damsmcfly.wakescrobble.service.Library;
+import com.damsmcfly.wakescrobble.service.Offline;
 import com.damsmcfly.wakescrobble.service.PlayerService;
 import com.damsmcfly.wakescrobble.service.Playlists;
 import com.damsmcfly.wakescrobble.service.SavedPages;
@@ -265,6 +266,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     isVisible = true;
     Library.getInstance(this).addListener(pageListener);
     Playlists.getInstance(this).addListener(pageListener);
+    Offline.getInstance(this).addListener(pageListener);
     SavedPages.getInstance(this).addListener(pageListener);
     History.getInstance(this).addListener(pageListener);
     Speakers.getInstance(this).addListener(pageListener);
@@ -294,6 +296,7 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     isVisible = false;
     Library.getInstance(this).removeListener(pageListener);
     Playlists.getInstance(this).removeListener(pageListener);
+    Offline.getInstance(this).removeListener(pageListener);
     SavedPages.getInstance(this).removeListener(pageListener);
     History.getInstance(this).removeListener(pageListener);
     Speakers.getInstance(this).removeListener(pageListener);
@@ -447,6 +450,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
   // Blocking. Returns the error, 0 without any.
   private int addNow(@NonNull String playlistId, @NonNull String url) {
     try {
+      final Release kept = Offline.getInstance(this).read(url, true);
+      if (kept != null) {
+        return Playlists.getInstance(this).add(playlistId, kept) ? 0 : R.string.playlist_gone;
+      }
       final Release fresh = Bandcamp.getRelease(url);
       final Release saved = Library.getInstance(this).get(url);
       // With the user's corrections
