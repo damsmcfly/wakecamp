@@ -93,7 +93,7 @@ class AlarmPage extends Page {
     onSwitch = view.findViewById(R.id.alarm_on_switch);
     notificationLauncher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
       if (isGranted) {
-        AlarmNotification.update(activity);
+        AlarmNotification.update(activity, true);
       } else {
         activity.hint(R.string.alarm_notifications_off, () -> activity.startActivity(
           new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName())));
@@ -262,7 +262,7 @@ class AlarmPage extends Page {
       onSwitch.setChecked(false);
       return;
     }
-    if (!AlarmScheduler.turnOn(activity)) {
+    if (!AlarmScheduler.turnOn(activity, true)) {
       onSwitch.setChecked(false);
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         activity.hint(R.string.alarm_not_allowed, () -> activity.startActivity(

@@ -115,7 +115,7 @@ public final class AlarmSettings {
   }
 
   public int getFadeSeconds() {
-    return preferences.getInt(KEY_FADE, 30);
+    return preferences.getInt(KEY_FADE, 0);
   }
 
   public void setFadeSeconds(int seconds) {

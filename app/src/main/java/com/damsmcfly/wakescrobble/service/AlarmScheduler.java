@@ -29,10 +29,15 @@ public final class AlarmScheduler {
 
   // False if Android refuses
   public static boolean turnOn(@NonNull Context context) {
+    return turnOn(context, false);
+  }
+
+  // Turned on by the user: the notification pops up
+  public static boolean turnOn(@NonNull Context context, boolean isByUser) {
     final AlarmSettings settings = new AlarmSettings(context);
     final boolean isSet = set(context, AlarmService.ACTION_RING, settings.getNext().getTimeInMillis());
     settings.setOn(isSet);
-    AlarmNotification.update(context);
+    AlarmNotification.update(context, isByUser);
     return isSet;
   }
 
