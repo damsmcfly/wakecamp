@@ -1,19 +1,11 @@
-<!-- Alarm clock with a play sign -->
+<!-- Logo: alarm clock with a play sign, cut out of a parallelogram -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
     <path
-        android:pathData="M54,57m-19,0a19,19 0,1 1,38 0a19,19 0,1 1,-38 0"
-        android:strokeWidth="5"
-        android:strokeColor="#FFFFFFFF" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M49,48.5v17l13.5,-8.5z" />
-    <path
-        android:pathData="M33,42l9,-8M75,42l-9,-8M41,72l-4,5M67,72l4,5"
-        android:strokeWidth="5"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round" />
+        android:fillColor="#FF3C9AAA"
+        android:fillType="evenOdd"
+        android:pathData="M414,355L777.5,355L608,670L244,670zM420.5,522.5a91.5,91.5 0,1 0,183 0a91.5,91.5 0,1 0,-183 0zM457.5,409L470.5,425L424,464L410.5,448zM566.5,409L614,448L600.5,464L553.5,425zM483,493L557.5,524L483,555z" />
 </vector>
