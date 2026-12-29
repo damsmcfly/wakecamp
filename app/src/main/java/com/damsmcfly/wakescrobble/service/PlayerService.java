@@ -29,6 +29,7 @@ import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
@@ -317,7 +318,9 @@ public class PlayerService extends MediaSessionService {
       .setOnAudioFocusChangeListener(focusListener, handler)
       .build();
     phonePlayer = new ExoPlayer.Builder(this)
-      .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy() {
+      .setMediaSourceFactory(new DefaultMediaSourceFactory(this,
+        // Streams have no index: positions are computed
+        new DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy() {
         // Expired or missing address: no use trying again, see recover
         @Override
         public long getRetryDelayMsFor(@NonNull LoadErrorInfo info) {

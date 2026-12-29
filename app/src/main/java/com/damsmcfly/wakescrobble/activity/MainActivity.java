@@ -501,6 +501,10 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
     if (controller == null) {
       return;
     }
+    // Up, and playing something else: not to be stopped with the alarm
+    if (Boolean.TRUE.equals(AlarmService.isRinging().getValue())) {
+      startForegroundService(new Intent(AlarmService.ACTION_KEEP, null, this, AlarmService.class));
+    }
     final ListenableFuture<SessionResult> result = controller.sendCustomCommand(new SessionCommand(command, Bundle.EMPTY), args);
     result.addListener(() -> {
       try {

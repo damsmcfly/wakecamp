@@ -55,7 +55,7 @@ final class SpeakerPlayer extends SimpleBasePlayer {
   private static final String DLNA = "DLNA.ORG_PN=MP3;DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000";
   private static final Commands COMMANDS = new Commands.Builder()
     .addAll(COMMAND_PLAY_PAUSE, COMMAND_PREPARE, COMMAND_STOP, COMMAND_SET_MEDIA_ITEM, COMMAND_CHANGE_MEDIA_ITEMS,
-      COMMAND_SEEK_TO_DEFAULT_POSITION, COMMAND_SEEK_TO_MEDIA_ITEM, COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+      COMMAND_SEEK_TO_DEFAULT_POSITION, COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, COMMAND_SEEK_TO_MEDIA_ITEM, COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
       COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, COMMAND_GET_CURRENT_MEDIA_ITEM, COMMAND_GET_TIMELINE,
       COMMAND_GET_METADATA, COMMAND_GET_DEVICE_VOLUME, COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS,
       COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS, COMMAND_RELEASE)
@@ -298,8 +298,15 @@ final class SpeakerPlayer extends SimpleBasePlayer {
   @Override
   @NonNull
   protected ListenableFuture<?> handleSeek(int mediaItemIndex, long newPositionMs, @Player.Command int seekCommand) {
-    if ((mediaItemIndex >= 0) && (mediaItemIndex < playlist.size())) {
+    if ((mediaItemIndex == index) && (newPositionMs > 0) && (playingSince != 0)) {
+      // Same track: goes on from there
+      resume(trackId, newPositionMs);
+    } else if ((mediaItemIndex >= 0) && (mediaItemIndex < playlist.size())) {
       moveTo(mediaItemIndex, newPositionMs);
+      if (state == STATE_READY) {
+        // Paused: shown, and used when it plays
+        positionMs = resumeMs;
+      }
     }
     return Futures.immediateVoidFuture();
   }
@@ -331,6 +338,7 @@ final class SpeakerPlayer extends SimpleBasePlayer {
     return new MediaItemData.Builder(nextUid++)
       .setMediaItem(mediaItem)
       .setMediaMetadata(mediaItem.mediaMetadata)
+      .setIsSeekable(true)
       .setDurationUs((durationMs == null) ? C.TIME_UNSET : durationMs * 1000)
       .build();
   }

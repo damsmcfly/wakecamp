@@ -21,7 +21,7 @@ import java.util.Set;
 
 // Random releases for this alarm, the one to play first at the top; the others are next, or replace it if it fails
 public final class AlarmPicker {
-  private static final int MAX_RANDOM = 5;
+  private static final int MAX_RANDOM = 20;
   private static final String LOG_TAG = AlarmPicker.class.getSimpleName();
 
   private AlarmPicker() {

@@ -211,6 +211,7 @@
     <string name="random_library">Ma bibliothèque</string>
     <string name="random_tags">Tags : %1$s</string>
     <string name="alarm_no_release">Votre bibliothèque est vide. Dans Recherche, enregistrez des albums avec la disquette.</string>
+    <string name="track_position">Position dans le titre</string>
     <plurals name="search_count">
         <item quantity="one">%1$s album</item>
         <item quantity="many">%1$s albums</item>

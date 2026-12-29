@@ -38,6 +38,7 @@ import java.util.Locale;
 // Ringing alarm, over the lock screen: time, what's playing, Snooze / Dismiss slider
 public class AlarmRingingActivity extends AppCompatActivity {
   private static final String LOG_TAG = AlarmRingingActivity.class.getSimpleName();
+  private static final long SCREEN_ON_MS = 10 * 60_000;
   private final Handler handler = new Handler(Looper.getMainLooper());
   private ImageView backgroundImageView;
   private ImageView coverImageView;
@@ -67,6 +68,8 @@ public class AlarmRingingActivity extends AppCompatActivity {
       getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
     }
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    // Then as usual: the alarm may ring for long
+    handler.postDelayed(() -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON), SCREEN_ON_MS);
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     setContentView(R.layout.activity_alarm_ringing);
     UiUtils.applyInsets(findViewById(R.id.ringing_content));

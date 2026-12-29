@@ -93,6 +93,47 @@
                 app:drawableStartCompat="@drawable/ic_album_white_24dp"
                 app:drawableTint="#B3FFFFFF" />
 
+            <!-- Position in the current track -->
+            <LinearLayout
+                android:id="@+id/playing_position_layout"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/playing_position"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.85"
+                    android:gravity="center"
+                    android:minWidth="44dp"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+
+                <SeekBar
+                    android:id="@+id/playing_seek_bar"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/track_position"
+                    android:progressBackgroundTint="@color/white"
+                    android:progressTint="@color/accent"
+                    android:thumbTint="@color/white" />
+
+                <TextView
+                    android:id="@+id/playing_duration"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.85"
+                    android:gravity="center"
+                    android:minWidth="44dp"
+                    android:textColor="@color/white"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
             <View
                 android:id="@+id/playing_divider"
                 android:layout_width="match_parent"

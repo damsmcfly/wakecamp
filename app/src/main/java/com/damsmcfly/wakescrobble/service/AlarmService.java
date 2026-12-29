@@ -57,12 +57,12 @@ public class AlarmService extends Service {
   private static final long BACKUP_DELAY_MS = 30_000;
   // Music is asked for again at this pace while the backup sound plays
   private static final long RETRY_MS = 60_000;
-  // Nobody there: the alarm ends by itself
-  private static final long MAX_RINGING_MS = 10 * 60_000;
+  // Nobody there: the alarm ends by itself, and its music
+  private static final long MAX_RINGING_MS = 2 * 60 * 60_000;
   private static final Handler HANDLER = new Handler(Looper.getMainLooper());
   private static final MutableLiveData<Boolean> RINGING = new MutableLiveData<>(false);
   private final Runnable backupCheck = this::checkMusic;
-  private final Runnable timeout = () -> end(false);
+  private final Runnable timeout = () -> end(true);
   @Nullable
   private ListenableFuture<MediaController> controllerFuture;
   @Nullable

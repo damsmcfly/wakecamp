@@ -6,13 +6,16 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.format.DateUtils;
 import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
@@ -32,12 +35,17 @@ import java.util.concurrent.Executors;
 // Shows what is playing, or a listen of the history.
 class PlayingCard {
   private static final String LOG_TAG = PlayingCard.class.getSimpleName();
+  private static final long POSITION_PERIOD_MS = 500;
   @NonNull
   private final MainActivity activity;
   private final View cardView;
   private final ImageView backgroundImageView;
   private final ImageView coverImageView;
   private final TextView statsTextView;
+  private final View positionLayout;
+  private final SeekBar seekBar;
+  private final TextView positionTextView;
+  private final TextView durationTextView;
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
   private final Handler handler = new Handler(Looper.getMainLooper());
   // Current track of the player, null without one
@@ -46,6 +54,9 @@ class PlayingCard {
   // Listen of the history shown instead, if any
   @Nullable
   private Listen past = null;
+  // Being moved by the user
+  private boolean isSeeking = false;
+  private final Runnable positionRefresher = this::showPosition;
   // Answers about an older track are dropped
   private int showId = 0;
 
@@ -55,6 +66,31 @@ class PlayingCard {
     backgroundImageView = cardView.findViewById(R.id.playing_background);
     coverImageView = cardView.findViewById(R.id.playing_cover);
     statsTextView = cardView.findViewById(R.id.playing_stats);
+    positionLayout = cardView.findViewById(R.id.playing_position_layout);
+    seekBar = cardView.findViewById(R.id.playing_seek_bar);
+    positionTextView = cardView.findViewById(R.id.playing_position);
+    durationTextView = cardView.findViewById(R.id.playing_duration);
+    seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+      @Override
+      public void onProgressChanged(SeekBar bar, int progress, boolean isFromUser) {
+        positionTextView.setText(DateUtils.formatElapsedTime(progress / 1000));
+        // Keyboard, screen reader
+        if (isFromUser && !isSeeking) {
+          seek(progress);
+        }
+      }
+
+      @Override
+      public void onStartTrackingTouch(SeekBar bar) {
+        isSeeking = true;
+      }
+
+      @Override
+      public void onStopTrackingTouch(SeekBar bar) {
+        isSeeking = false;
+        seek(bar.getProgress());
+      }
+    });
     final GradientDrawable rounded = new GradientDrawable();
     rounded.setCornerRadius(5 * activity.getResources().getDisplayMetrics().density);
     coverImageView.setBackground(rounded);
@@ -92,6 +128,7 @@ class PlayingCard {
     final Listen listen = (player == null) ? null : toListen(player);
     final boolean isSame = (listen == null) ? (playing == null) :
       ((playing != null) && listen.url.equals(playing.url) && listen.hasSameTags(playing));
+    showPosition();
     if (isSame) {
       return;
     }
@@ -102,6 +139,35 @@ class PlayingCard {
       } else {
         show(playing);
       }
+    }
+  }
+
+  private void seek(long positionMs) {
+    final Player player = activity.getController();
+    if ((player != null) && (past == null)) {
+      player.seekTo(positionMs);
+    }
+  }
+
+  // Of the current track, then again as it plays; nothing for a listen of the history
+  private void showPosition() {
+    handler.removeCallbacks(positionRefresher);
+    final Player player = activity.getController();
+    if (!isShowing() || (past != null) || (player == null)) {
+      positionLayout.setVisibility(View.GONE);
+      return;
+    }
+    final Long tagged = player.getMediaMetadata().durationMs;
+    final long duration = (player.getDuration() != C.TIME_UNSET) ? player.getDuration() : (tagged == null) ? 0 : tagged;
+    positionLayout.setVisibility((duration > 0) ? View.VISIBLE : View.GONE);
+    durationTextView.setText(DateUtils.formatElapsedTime(duration / 1000));
+    if (!isSeeking) {
+      seekBar.setMax((int) duration);
+      seekBar.setProgress((int) Math.max(0, Math.min(duration, player.getCurrentPosition())));
+      seekBar.setEnabled(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM));
+    }
+    if (player.isPlaying()) {
+      handler.postDelayed(positionRefresher, POSITION_PERIOD_MS);
     }
   }
 
@@ -136,6 +202,7 @@ class PlayingCard {
       cardView.animate().alpha(1f).setDuration(150).start();
     }
     activity.updateBack();
+    showPosition();
     setLine(R.id.playing_title, listen.title);
     setLine(R.id.playing_artist, listen.artist);
     setLine(R.id.playing_album, listen.album);
