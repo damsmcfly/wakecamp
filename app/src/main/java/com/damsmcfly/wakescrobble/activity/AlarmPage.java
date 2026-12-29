@@ -31,6 +31,7 @@ import com.damsmcfly.wakescrobble.R;
 import com.damsmcfly.wakescrobble.model.BandPage;
 import com.damsmcfly.wakescrobble.model.Playlist;
 import com.damsmcfly.wakescrobble.model.SearchQuery;
+import com.damsmcfly.wakescrobble.service.AlarmNotification;
 import com.damsmcfly.wakescrobble.service.AlarmPicker;
 import com.damsmcfly.wakescrobble.service.AlarmScheduler;
 import com.damsmcfly.wakescrobble.service.AlarmService;
@@ -91,7 +92,9 @@ class AlarmPage extends Page {
     randomSpinner = view.findViewById(R.id.alarm_random_spinner);
     onSwitch = view.findViewById(R.id.alarm_on_switch);
     notificationLauncher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-      if (!isGranted) {
+      if (isGranted) {
+        AlarmNotification.update(activity);
+      } else {
         activity.hint(R.string.alarm_notifications_off, () -> activity.startActivity(
           new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName())));
       }
@@ -199,6 +202,8 @@ class AlarmPage extends Page {
     // Only when there is nothing to play
     musicTextView.setText(isSearch ? R.string.alarm_no_release : R.string.alarm_no_track);
     musicTextView.setVisibility(hasMusic(isSearch) ? View.GONE : View.VISIBLE);
+    // It tells what will play
+    AlarmNotification.update(activity);
   }
 
   // Library, saved pages, latest tags

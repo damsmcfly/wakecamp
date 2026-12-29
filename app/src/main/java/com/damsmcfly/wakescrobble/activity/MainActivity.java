@@ -70,6 +70,8 @@ import java.util.concurrent.Executors;
 // Tabs above the player (search, pages, library, playlists, history, speakers), and a side menu for the rest
 public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Listener {
   private static final String LOG_TAG = MainActivity.class.getSimpleName();
+  // Opens the alarm page
+  public static final String ACTION_ALARM = "com.damsmcfly.wakescrobble.ALARM_PAGE";
   private static final String KEY_TAB = "tab";
   private static final String KEY_MENU = "menu";
   private static final String DONATION_URL =
@@ -245,6 +247,9 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         openPage(menuPage);
       }
     } else {
+      if (ACTION_ALARM.equals(getIntent().getAction())) {
+        openPage(menuPages.get(R.id.menu_alarm));
+      }
       UpdateChecker.checkIfDue(this);
     }
   }
@@ -288,6 +293,15 @@ public class MainActivity extends AppCompatActivity implements ReleaseAdapter.Li
         Log.e(LOG_TAG, "Player not available", exception);
       }
     }, handler::post);
+  }
+
+  // Already open
+  @Override
+  protected void onNewIntent(@NonNull Intent intent) {
+    super.onNewIntent(intent);
+    if (ACTION_ALARM.equals(intent.getAction())) {
+      openPage(menuPages.get(R.id.menu_alarm));
+    }
   }
 
   @Override

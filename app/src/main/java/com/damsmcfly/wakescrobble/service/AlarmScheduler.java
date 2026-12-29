@@ -16,6 +16,8 @@ import com.damsmcfly.wakescrobble.activity.MainActivity;
 
 // Sets the alarm in Android, which shows it in the status bar and on the lock screen
 public final class AlarmScheduler {
+  // Button of the notification
+  static final String ACTION_TURN_OFF = "com.damsmcfly.wakescrobble.TURN_OFF";
   private static final String LOG_TAG = AlarmScheduler.class.getSimpleName();
 
   private AlarmScheduler() {
@@ -30,12 +32,14 @@ public final class AlarmScheduler {
     final AlarmSettings settings = new AlarmSettings(context);
     final boolean isSet = set(context, AlarmService.ACTION_RING, settings.getNext().getTimeInMillis());
     settings.setOn(isSet);
+    AlarmNotification.update(context);
     return isSet;
   }
 
   public static void turnOff(@NonNull Context context) {
     new AlarmSettings(context).setOn(false);
     getAlarmManager(context).cancel(getIntent(context, AlarmService.ACTION_RING));
+    AlarmNotification.update(context);
   }
 
   static boolean snooze(@NonNull Context context, long time) {
@@ -50,10 +54,8 @@ public final class AlarmScheduler {
     if (!isAllowed(context)) {
       return false;
     }
-    final PendingIntent showIntent = PendingIntent.getActivity(
-      context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     try {
-      getAlarmManager(context).setAlarmClock(new AlarmManager.AlarmClockInfo(time, showIntent), getIntent(context, action));
+      getAlarmManager(context).setAlarmClock(new AlarmManager.AlarmClockInfo(time, getShowIntent(context)), getIntent(context, action));
       return true;
     } catch (SecurityException exception) {
       Log.e(LOG_TAG, "Alarm refused", exception);
@@ -61,8 +63,18 @@ public final class AlarmScheduler {
     }
   }
 
+  // Opens the alarm page
   @NonNull
-  private static PendingIntent getIntent(@NonNull Context context, @NonNull String action) {
+  static PendingIntent getShowIntent(@NonNull Context context) {
+    return PendingIntent.getActivity(
+      context,
+      0,
+      new Intent(MainActivity.ACTION_ALARM, null, context, MainActivity.class),
+      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+  }
+
+  @NonNull
+  static PendingIntent getIntent(@NonNull Context context, @NonNull String action) {
     return PendingIntent.getBroadcast(
       context,
       0,
@@ -79,6 +91,10 @@ public final class AlarmScheduler {
   public static class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+      if (ACTION_TURN_OFF.equals(intent.getAction())) {
+        turnOff(context);
+        return;
+      }
       if (AlarmService.ACTION_RING.equals(intent.getAction())) {
         // Next one first: it must be set whatever happens now
         if (new AlarmSettings(context).getDays() == 0) {

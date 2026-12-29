@@ -215,6 +215,9 @@
     <string name="random_tags">Tags: %1$s</string>
     <string name="alarm_no_release">Your library is empty. In Search, save releases with the floppy disk.</string>
     <string name="track_position">Position in the track</string>
+    <string name="alarm_set_channel">Alarm set</string>
+    <string name="alarm_set_channel_description">When the alarm rings and what it plays, while it is on</string>
+    <string name="random_from">Random: %1$s</string>
     <plurals name="search_count">
         <item quantity="one">%1$s release</item>
         <item quantity="other">%1$s releases</item>
